@@ -1,0 +1,13 @@
+# Cloudflare Pages SPA fallback.
+#
+# react-router owns the client-side routes (/new, /jobs/:id, /settings, ...),
+# so a COLD load or a refresh on one of those paths must still be served
+# index.html rather than a 404. The 200 (rather than 301/302) is what makes
+# this a rewrite: the URL the operator sees stays the deep link.
+#
+# This file is copied verbatim into dist/ by Vite (everything in public/ is),
+# and Pages reads it from the root of the build output.
+#
+# The API is NOT proxied here. It lives on the Container Worker and the SPA
+# reaches it with VITE_API_BASE_URL, so no /api rule belongs in this file.
+/*    /index.html   200

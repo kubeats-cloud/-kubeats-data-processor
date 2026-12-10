@@ -114,6 +114,17 @@ UI (`/docs`) are all on that port.
 docker compose up -d --build        # then open http://localhost:8000
 ```
 
+### Cloudflare (Pages + Containers, scale-to-zero)
+
+```bash
+cd deploy/cloudflare && npm install && npx wrangler deploy   # API
+cd ../../frontend && npx wrangler pages deploy dist          # SPA
+```
+
+Full runbook: [docs/deploy_cloudflare.md](docs/deploy_cloudflare.md). Note
+Cloudflare caps request bodies at 100 MB on Free/Pro, so sign-off runs against
+the 497 MB reference workbook stay on the local or Docker path.
+
 ### Two processes (developing)
 
 Vite with hot reload on one port, uvicorn on another:
@@ -132,8 +143,10 @@ two origins talk.
 | API base | `http://127.0.0.1:8000/api/v1` |
 | OpenAPI UI | `http://127.0.0.1:8000/docs` (ReDoc at `/redoc`) |
 
-All four deployment shapes, with the full `KU_*` reference and an
-nginx + HTTPS config, are in **[docs/deployment.md](docs/deployment.md)**.
+All four self-hosted deployment shapes, with the full `KU_*` reference and an
+nginx + HTTPS config, are in **[docs/deployment.md](docs/deployment.md)**; the
+Cloudflare path is in
+**[docs/deploy_cloudflare.md](docs/deploy_cloudflare.md)**.
 The UI calls the API for everything; see `frontend/README.md` for its pages,
 scripts and configuration.
 

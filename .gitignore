@@ -40,6 +40,14 @@ regression*.json
 bench*.json
 benchout/
 
+# Cloudflare deploy scaffolding: wrangler's local state and any local
+# secrets file. wrangler.jsonc, the Worker source and package.json ARE
+# committed - they are the deliverable; secrets go in via `wrangler secret`.
+deploy/cloudflare/.wrangler/
+deploy/cloudflare/node_modules/
+.dev.vars
+.dev.vars.*
+
 # Design scratch: the seeded storage root, work-in-progress shots and the
 # job ids the capture script writes. The reference/before/after PNGs and the
 # scripts ARE committed - they are the deliverable.

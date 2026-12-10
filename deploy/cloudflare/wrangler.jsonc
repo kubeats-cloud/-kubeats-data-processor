@@ -1,0 +1,104 @@
+{
+  // ---------------------------------------------------------------------
+  // KU LeadOps API — Cloudflare Worker + Container
+  //
+  // The Worker is a thin forwarder. All of the application lives in the
+  // container built from the repository's root Dockerfile; this file only
+  // says how to build it, how big it is, and how to reach it.
+  //
+  // VERSION-SENSITIVE. Containers config changed in 2026 and these are the
+  // fields the current docs specify. Every one of them is validated by
+  // `npm run check` (tsc + `wrangler deploy --dry-run`), so if a future
+  // wrangler rejects a field you will see it there, not at deploy time:
+  //
+  //   * `scheduling_policy: "durable_object"` — the newer policy, added
+  //     2026-09-30. Under it the IMAGE and the INSTANCE SIZE are chosen in
+  //     code, by `ctx.container.start()`, not here. Wrangler REJECTS
+  //     `instance_type`, `image`, `max_instances`, rollout and placement
+  //     fields under this policy; see the note in src/index.ts and
+  //     docs/deploy_cloudflare.md for why that is the right policy here.
+  //   * `exports` replaces the legacy `migrations` block for declaring a
+  //     Durable Object. The two are mutually exclusive — do not add
+  //     `migrations` back.
+  //   * `images.<name>.build_context` is resolved RELATIVE TO THIS FILE.
+  //     The repository root is the build context because the Dockerfile
+  //     copies backend/, config/, templates/ and frontend/.
+  // ---------------------------------------------------------------------
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  "name": "ku-leadops-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "observability": {
+    "enabled": true
+  },
+
+  "containers": [
+    {
+      "class_name": "KuBeatsApiContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "../../Dockerfile",
+          "build_context": "../.."
+        }
+      }
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "API_CONTAINER",
+        "class_name": "KuBeatsApiContainer"
+      }
+    ]
+  },
+
+  "exports": {
+    "KuBeatsApiContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+
+  // ---------------------------------------------------------------------
+  // Plain (non-secret) configuration forwarded into the container.
+  //
+  // KU_CORS_ORIGINS *** REPLACE *** with your Pages origin once it exists:
+  //   quick path    https://ku-leadops.pages.dev
+  //   custom domain https://app.your-domain.edu
+  // A wrong value here is the single most common reason the SPA loads but
+  // every API call fails in the browser console with a CORS error.
+  //
+  // Secrets (KU_AUTH_SECRET) are NEVER listed here. They go in via
+  // `wrangler secret put` and are read from `env` in src/index.ts.
+  // ---------------------------------------------------------------------
+  "vars": {
+    "KU_CORS_ORIGINS": "https://ku-leadops.pages.dev",
+    "KU_RULE_MODE": "reference_exact",
+    "KU_AUTH_ENABLED": "false",
+
+    // Uploads are capped BELOW Cloudflare's own request-body limit so an
+    // oversize file is refused by the app as a clear E001 rather than by the
+    // edge as an opaque 413. 100 MB is the Free/Pro ceiling — raise this
+    // only in step with your zone's plan. See docs/deploy_cloudflare.md.
+    "KU_MAX_UPLOAD_MB": "95",
+
+    // "headers" keeps the full template + exact row-count check but skips
+    // the second value-by-value read of both exports: ~24% off the wall
+    // clock, which matters when the container sleeps on idle.
+    "KU_VERIFY_OUTPUTS": "headers",
+
+    // One job at a time. The job store is in-process, so concurrency here is
+    // about CPU, not about isolation.
+    "KU_MAX_CONCURRENT_JOBS": "1",
+
+    // How long the container may sit idle before Cloudflare stops it.
+    // Milliseconds. Must outlast the gap between a client's /status polls,
+    // or a run is killed mid-job. See src/index.ts.
+    "KU_CONTAINER_IDLE_MS": "120000"
+  }
+}

@@ -1,0 +1,8 @@
+# wrangler's local state and build output
+.wrangler/
+node_modules/
+dist/
+
+# never commit a deployed-secrets file
+.dev.vars
+.dev.vars.*

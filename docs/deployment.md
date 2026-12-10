@@ -12,6 +12,12 @@ frontend is served and whether authentication is on.
 | [3. Docker](#3-docker) | an internal server, one container | 1 | `:8000` | optional |
 | [4. Internal server behind nginx + HTTPS](#4-internal-server-behind-nginx--https) | several operators | 1 + nginx | `https://…` | **on** |
 
+A fifth path, **Cloudflare** (Pages + Containers, scale-to-zero), is in
+[deploy_cloudflare.md](deploy_cloudflare.md). It suits routine operator work
+from anywhere, but Cloudflare caps request bodies at 100 MB on Free/Pro, so
+the 497 MB reference workbook — and therefore any sign-off run — still needs
+one of the four paths below.
+
 Nothing in any of them reaches an LLM or any outbound service. Processing is
 deterministic and local; the only network traffic is the operator's browser
 talking to the API.

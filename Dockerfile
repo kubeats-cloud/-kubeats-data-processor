@@ -19,6 +19,38 @@
 # ``parents[3] / "config"`` relative to its own file, and template_store and
 # settings.DEFAULT_FRONTEND_DIR do the same for templates/ and frontend/dist.
 # Flattening the tree would break config loading.
+#
+# ---------------------------------------------------------------------------
+# This image is also the Cloudflare Containers image.
+#
+# deploy/cloudflare/wrangler.jsonc points at THIS file with the repository
+# root as the build context, so there is one image for every deployment path
+# and no second Dockerfile to drift. Containers' requirements were already
+# satisfied by the compose build and are called out here so a future edit
+# does not quietly break the Cloudflare path:
+#
+#   one process          uvicorn --workers 1 (below), for the same reason it
+#                        is one worker everywhere: the job store is
+#                        in-process
+#   one fixed HTTP port  8000, bound on 0.0.0.0. The Worker reaches it with
+#                        getTcpPort(8000); CONTAINER_PORT in
+#                        deploy/cloudflare/src/index.ts must match EXPOSE
+#   non-root             uid 10001 `ku`, with only storage/ writable
+#   graceful stop        uvicorn handles SIGTERM, which is what Cloudflare
+#                        sends before stopping an idle container
+#   no outbound need     every dependency is installed at BUILD time, so the
+#                        Worker starts the container with
+#                        enableInternet:false
+#
+# Two differences at run time, both set by the Worker as env rather than
+# baked in here, so this image stays correct for compose as well:
+#   KU_SERVE_FRONTEND=false   Pages serves the SPA on the Cloudflare path
+#   KU_CORS_ORIGINS=<Pages>   the browser origin is a different host there
+#
+# Size: ~342 MB. Cloudflare's per-image limit is the instance's disk (12 GB
+# on standard-2) and 50 GB of image storage per account, so there is no
+# pressure to strip the SPA build out of it.
+# ---------------------------------------------------------------------------
 
 # --------------------------------------------------------------- stage 1
 FROM node:20-alpine AS frontend
@@ -87,6 +119,10 @@ EXPOSE 8000
 
 # /api/v1/health stays reachable without a token even when KU_AUTH_ENABLED is
 # true, which is exactly why this probe can be unauthenticated.
+#
+# Docker/compose run this; Cloudflare Containers does not use the HEALTHCHECK
+# instruction. It is kept because the compose path relies on it, and the
+# Cloudflare runbook's smoke test calls the same endpoint by hand.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request,os,sys; \
 sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:' \

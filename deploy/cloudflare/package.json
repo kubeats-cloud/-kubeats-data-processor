@@ -1,0 +1,22 @@
+{
+  "name": "ku-leadops-api-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker that fronts the KU Beats FastAPI container.",
+  "scripts": {
+    "check": "tsc --noEmit && wrangler deploy --dry-run",
+    "typecheck": "tsc --noEmit",
+    "dry-run": "wrangler deploy --dry-run",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "typescript": "^5.7.2",
+    "wrangler": "^4.172.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261207.1": true
+  }
+}
