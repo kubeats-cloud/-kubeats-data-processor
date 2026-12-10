@@ -37,6 +37,15 @@
     "_on_ambiguous_help": "'error' raises E004 when two different headers claim the same canonical field and neither wins on exact match nor on alias priority. 'first' keeps the left-most column and records the ambiguity in the mapping report instead of failing."
   },
 
+  "sheet_detection": {
+    "_help": "Which tab is the Lead sheet and which is the Applications sheet is decided by CONTENT - the header row matched against the canonical field sets in input_columns.json - so an export whose tab is called 'Sheet1' still works. Tab-name aliases are tried first as a fast hint; content detection is the fallback; a workbook with exactly one non-empty sheet uses that sheet unless it was detected as the other kind. E003 is raised only when nothing matches.",
+    "enabled": true,
+    "min_field_matches": 2,
+    "_min_field_matches_help": "A sheet must match at least this many DISCRIMINATING fields (ones whose aliases belong to that side alone - 'Payment Status' for applications, 'L1 Calling Stage' for leads) to be a candidate. Shared aliases like 'Registered Email' prove nothing and are never counted.",
+    "single_sheet_fallback": true,
+    "_single_sheet_fallback_help": "When a workbook has exactly one non-empty sheet, use it regardless of its name - unless content detection assigned it to the other kind, which is what keeps a combined workbook from reading its application sheet as leads."
+  },
+
   "matching": {
     "primary_key": "email",
     "case_insensitive": true,
@@ -58,15 +67,18 @@
   "missing_markers": ["", "NA", "N/A", "NULL", "#N/A"],
 
   "campaign": {
-    "_help": "BR-02. Split 'Source / Medium / Campaign' on the first two slashes. If pre-split columns are mapped in input_columns.json, use them instead.",
+    "_help": "BR-02. The input shape is AUTO-DETECTED per row. A campaign value containing split_char is the combined 'Source / Medium / Campaign' string real CRM exports deliver: it is split on the first two slashes and adjacent columns are ignored. A value with no split_char uses genuine pre-split columns when the file has them (aliases in input_columns.json, or the reference workbook's headerless positional trio), else it is the Source alone.",
     "split_char": "/",
     "max_parts": 3,
     "prefer_presplit_columns": true,
+    "_prefer_presplit_columns_help": "Only consulted for values with NO split_char. A combined string is always split, never overridden by adjacent columns.",
     "positional_presplit": {
-      "_help": "OPEN DECISION (docs/regression_findings.md, decision 3). In the reference workbook Master Z/AA/AB are plain references to three CONSECUTIVE lead columns starting at 'Primary Registration Campaign' - the 2nd and 3rd of those columns are HEADERLESS, so alias detection cannot see them, and no campaign value in the reference contains a slash at all, so BR-02's split never runs there. When enabled the reader also reads the two columns to the right of the anchor and treats the trio as already split.",
+      "_help": "In the reference workbook Master Z/AA/AB are plain references to three CONSECUTIVE lead columns starting at 'Primary Registration Campaign' - the 2nd and 3rd of those columns are HEADERLESS, so alias detection cannot see them, and no campaign value in the reference contains a slash at all, so BR-02's split never runs there. When enabled the reader also reads the two columns to the right of the anchor and treats the trio as already split.",
       "enabled": true,
       "anchor_field": "primary_registration_campaign",
       "offsets": { "source": 0, "medium": 1, "campaign": 2 },
+      "require_blank_headers": true,
+      "_require_blank_headers_help": "The blank header IS the signature of the pre-split layout, so claim the positional trio only when the trailing columns are genuinely headerless. Without this, a real export whose campaign column is followed by named columns ('User Id', ...) had a neighbouring column read as the Medium and its whole combined campaign string pushed into the final Source.",
       "require_nonempty": ["medium"],
       "_require_nonempty_help": "Only accept the positional trio when these parts actually carry a value in that row; otherwise fall back to splitting the anchor on split_char. This keeps the rule safe for lead files that have no pre-split columns."
     }

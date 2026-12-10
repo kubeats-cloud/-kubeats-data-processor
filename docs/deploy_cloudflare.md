@@ -55,7 +55,22 @@ just under the edge limit, so an oversize file comes back as the app's own
 error page. Raise it only in step with your plan, and always keep it below the
 row above.
 
-### 2. Storage is ephemeral — a job must finish in one sitting
+### 2. The first request after idle is slow, not broken
+
+The container sleeps after `KU_CONTAINER_IDLE_MS` (2 minutes by default). The
+next request has to start it again.
+
+`container.start()` returns as soon as the container is *scheduled*, not when
+uvicorn is listening, so the Worker does not forward straight away: it polls
+the app's own `/api/v1/health` until it answers, then forwards the original
+request. The caller sees one slower request (a few seconds), not an error.
+
+That wait is bounded at **15 seconds**. If the container still is not
+answering, the caller gets a clean `503` with `Retry-After: 5` and a
+`container_starting` body — never a hang, and never a 500. A persistent 503
+means the container is failing to boot; `wrangler tail` will show why.
+
+### 3. Storage is ephemeral — a job must finish in one sitting
 
 The container's disk and its in-memory job list are gone when it sleeps. So on
 this deployment:
@@ -69,7 +84,7 @@ this deployment:
 What keeps the container awake is the UI's `/status` polling. Leave the tab
 open until the downloads are in hand.
 
-### 3. One container instance, on purpose
+### 4. One container instance, on purpose
 
 Every request routes to a single named Durable Object, so there is exactly one
 container. The job store is in-process and the job's files are on that
@@ -134,7 +149,8 @@ Smoke the API on its own, before any frontend exists:
 curl -s https://ku-leadops-api.<YOUR-SUBDOMAIN>.workers.dev/api/v1/health
 ```
 
-The first call takes a few seconds — it is starting a cold container. Expect
+The first call after an idle period takes a few seconds — the Worker is
+starting the container and waiting for it to answer before forwarding. Expect
 `"status":"ok"`, `"master_columns":36`, `"upload_columns":14`.
 
 ---

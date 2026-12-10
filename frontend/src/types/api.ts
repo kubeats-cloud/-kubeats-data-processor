@@ -176,12 +176,42 @@ export interface CreateJobRequest {
 
 // ------------------------------------------------------------------ sheets
 
+/** One sheet scored against one canonical field set. */
+export interface SheetCandidate {
+  sheet: string;
+  matched_fields: number;
+  total_fields: number;
+  required_ok: boolean;
+  matched_field_ids?: string[];
+}
+
+/**
+ * How one kind of sheet was identified, and what else was plausible.
+ *
+ * `method` is "explicit" (the operator picked it), "name" (a tab name matched
+ * an alias), "content" (the header row matched the field set) or
+ * "single_sheet" (the workbook's only non-empty sheet); null when nothing
+ * matched. `ambiguous` means two sheets scored equally on content - the cue to
+ * offer a picker, answered by POST /jobs/{id}/mapping `sheets`.
+ */
+export interface SheetDetection {
+  sheet?: string | null;
+  method?: string | null;
+  ambiguous?: boolean;
+  selected?: string | null;
+  candidates?: SheetCandidate[];
+}
+
 export interface SheetInfo {
   slot: string;
   sheets: string[];
+  /** Sheets with a real header row; the only detection candidates. */
+  non_empty_sheets?: string[];
   /** Row count from the sheet's DECLARED dimension - an estimate. */
   declared_data_rows?: Record<string, number | null>;
   detected?: Record<string, string | null>;
+  /** Keyed "leads" / "applications"; see SheetDetection. */
+  detection?: Record<string, SheetDetection>;
   selected?: string | null;
 }
 

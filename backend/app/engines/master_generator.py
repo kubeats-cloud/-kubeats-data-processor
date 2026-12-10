@@ -21,7 +21,7 @@ from typing import Iterable, Iterator
 from ..core.config import AppConfig
 from ..core.warnings import WarningCollector
 from ..rules import (
-    campaign_rule, source_rule, disposition_rule, date_rule,
+    source_rule, disposition_rule, date_rule,
     verification_rule, form_status_rule, owner_rule, program_rule, campus_rule,
 )
 from ..rules.helpers import NA_SENTINEL
@@ -251,16 +251,18 @@ class MasterGenerator:
             self.warnings.add(code, rownum, field)
 
         # pass 2: derived columns, in dependency order
-        rec["sou"], rec["med"], rec["camp"] = campaign_rule.resolve_campaign(
-            lead, self.c_campaign)
+        # BR-02 + BR-03 come from the one shared Source mapping, so Master Z,
+        # AA, AB and AD can never disagree with the CRM Upload's Source.
+        sm = source_rule.map_source(lead, rec["priority_claim"], self.c_campaign,
+                                    self.c_source, self.missing)
+        rec["sou"], rec["med"], rec["camp"] = sm.source, sm.medium, sm.campaign
 
         rec["campus_final"], w = campus_rule.resolve_campus(
             rec.get("campus"), self.c_campus)
         warn(w, "campus_final")
 
-        rec["source_final"], w = source_rule.resolve_source(
-            rec["sou"], rec["med"], rec["priority_claim"], self.c_source, self.missing)
-        warn(w, "source_final")
+        rec["source_final"] = sm.final
+        warn(sm.warning, "source_final")
 
         rec["disposition"], w = disposition_rule.resolve_disposition(
             rec["lead_stage"], rec["l3_calling_stage"], rec["l1_calling_stage"],

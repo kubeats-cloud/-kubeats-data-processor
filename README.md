@@ -166,7 +166,7 @@ and every run goes through `app/services/pipeline.py`.
 |---|---|
 | `POST /api/v1/jobs` | Create a job; `mode` is `two`, `combined` or `convert` |
 | `POST /api/v1/jobs/{id}/upload` | Multipart upload into a slot; caps the *stream* at `KU_MAX_UPLOAD_MB` and rejects non-zip, macro-bearing and externally-linked files as **E001** |
-| `GET /api/v1/jobs/{id}/sheets` | Sheet names in the uploaded workbook(s), plus which ones were auto-detected |
+| `GET /api/v1/jobs/{id}/sheets` | Sheet names in the uploaded workbook(s), which ones were auto-detected, how (`name` / `content` / `single_sheet` / `explicit`), and the scored candidates behind an ambiguous pick |
 | `GET /api/v1/jobs/{id}/columns` | Detected headers, the proposed alias mapping, ambiguities and missing required fields (for `convert`: the 36-column schema check) |
 | `POST /api/v1/jobs/{id}/mapping` | Confirm or override the sheet + column mapping; an override also clears that field's ambiguity |
 | `POST /api/v1/jobs/{id}/validate` | Run input validation; returns **E001–E006**, the **W001–W011** catalog and the open decisions |
@@ -262,8 +262,8 @@ AJ formula is filled down to row 5098 only. See `docs/regression_findings.md`.
 | Rule | Master col | Summary |
 |------|-----------|---------|
 | BR-01 Email match | — | lowercase+trim index; first-match app; preserve lead order & duplicates |
-| BR-02 Campaign | Z/AA/AB | pre-split columns (named or positional) else split `Source / Medium / Campaign` on the first two slashes |
-| BR-03 Source | AD | Priority Claim → HARD COPY uses Medium → else Source |
+| BR-02 Campaign | Z/AA/AB | auto-detects the input shape: a value containing `/` is split as `Source / Medium / Campaign` (adjacent columns ignored); otherwise genuine pre-split columns (named or headerless-positional) are used, else the lone value is the Source |
+| BR-03 Source | AD | Priority Claim → HARD COPY uses Medium → else Source. BR-02+BR-03 run as one shared mapping (`source_rule.map_source`) so Master and Upload cannot diverge |
 | BR-04 Disposition | AE | APPL stages → `APPLICATION FORM FILLED`; L3/L1 fallback (scope differs by mode) |
 | BR-05 Reg. date | AF | remove time (`reference_exact` = first 10 chars) |
 | BR-06 Verification | AG | BOTH / EMAIL / MOBILE / NOT VERIFIED |

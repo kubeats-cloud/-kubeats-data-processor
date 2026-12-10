@@ -56,7 +56,7 @@ def _prepare_sheet(session: WorkbookSession, spec: dict, kind: str, cfg: AppConf
     ``overrides`` is the operator's confirmed {field_id: column_index} map from
     the API's mapping step; empty for the CLI and the regression harness.
     """
-    sheet = iv.require_sheet(session, spec["sheet_name_aliases"], kind, cfg, explicit)
+    sheet = iv.require_sheet(session, spec, kind, cfg, explicit)
     mapping = session.mapping(sheet, spec["fields"], cfg.column_mapping, overrides)
     iv.validate_mapping(mapping, spec, sheet, kind, cfg)
     return sheet, mapping

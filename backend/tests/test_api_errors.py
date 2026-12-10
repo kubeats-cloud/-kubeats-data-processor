@@ -262,14 +262,21 @@ def test_e002_missing_application_email_column(client, tmp_path):
 # ------------------------------------------------------ E003: wrong sheet
 
 
+OPAQUE_HEADERS = [f"Field {i}" for i in range(1, 12)]
+
+
 def test_e003_sheet_not_found(client, tmp_path):
+    """An unknown tab name is survivable; unrecognisable headers are not."""
     book = _book(tmp_path / "e003", "wrongsheets.xlsx",
+                 lead_headers=OPAQUE_HEADERS,
                  lead_sheet="Tab1", app_sheet="Tab2")
     job_id = create(client, "combined")
     assert upload(client, job_id, "workbook", book).status_code == 200
 
     sheets = client.get(f"{BASE}/jobs/{job_id}/sheets").json()
     assert sheets["files"][0]["detected"]["leads"] is None
+    # the application sheet IS still found - by its headers, not its name
+    assert sheets["files"][0]["detected"]["applications"] == "Tab2"
 
     validation = client.post(f"{BASE}/jobs/{job_id}/validate").json()
     assert validation["ok"] is False
@@ -288,8 +295,9 @@ def test_e003_explicit_sheet_that_does_not_exist_is_422(client, tmp_path):
 
 
 def test_e003_named_sheets_can_rescue_an_undetectable_workbook(client, tmp_path):
-    """The mapping step is how an operator fixes E003."""
+    """The mapping step is how an operator fixes an undetectable lead sheet."""
     book = _book(tmp_path / "e003b", "named.xlsx",
+                 lead_headers=OPAQUE_HEADERS,
                  lead_sheet="Tab1", app_sheet="Tab2",
                  leads=[lead("A", "a@x.com"), lead("B", "b@x.com")],
                  apps=[application("a@x.com")])
@@ -297,9 +305,35 @@ def test_e003_named_sheets_can_rescue_an_undetectable_workbook(client, tmp_path)
     upload(client, job_id, "workbook", book)
     assert client.post(f"{BASE}/jobs/{job_id}/validate").json()["ok"] is False
 
+    # naming the sheet gets past E003; the headers are still unreadable, so
+    # the next honest complaint is the missing email column (E002)
     assert client.post(f"{BASE}/jobs/{job_id}/mapping", json={
         "sheets": {"lead_sheet": "Tab1", "application_sheet": "Tab2"}}
     ).status_code == 200
+    validation = client.post(f"{BASE}/jobs/{job_id}/validate").json()
+    assert validation["ok"] is False
+    assert [e["code"] for e in validation["errors"]] == ["E002"]
+
+
+def test_named_sheets_override_content_detection(client, tmp_path):
+    """The operator's pick beats both the tab name and the header match."""
+    book = _book(tmp_path / "e003c", "override.xlsx",
+                 lead_sheet="Tab1", app_sheet="Tab2",
+                 leads=[lead("A", "a@x.com"), lead("B", "b@x.com")],
+                 apps=[application("a@x.com")])
+    job_id = create(client, "combined")
+    upload(client, job_id, "workbook", book)
+
+    sheets = client.get(f"{BASE}/jobs/{job_id}/sheets").json()["files"][0]
+    assert sheets["detected"] == {"leads": "Tab1", "applications": "Tab2",
+                                  "master": None}
+    assert sheets["detection"]["leads"]["method"] == "content"
+
+    assert client.post(f"{BASE}/jobs/{job_id}/mapping", json={
+        "sheets": {"lead_sheet": "Tab1", "application_sheet": "Tab2"}}
+    ).status_code == 200
+    after = client.get(f"{BASE}/jobs/{job_id}/sheets").json()["files"][0]
+    assert after["detection"]["leads"]["method"] == "explicit"
     assert client.post(f"{BASE}/jobs/{job_id}/validate").json()["ok"] is True
 
     from api_helpers import wait_for_terminal

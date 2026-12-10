@@ -93,13 +93,35 @@ def test_e002_missing_application_email_column(tmp_path, cfg):
 # -------------------------------------------------------------------- E003
 
 
-def test_e003_missing_sheet(tmp_path, cfg):
+def test_unknown_sheet_names_are_detected_by_content(tmp_path, cfg):
+    """Tab names are a hint; the header row is what identifies a sheet."""
     path = build_workbook(tmp_path / "b.xlsx", [lead("A", "a@x.com")],
                           [application("a@x.com")],
                           lead_sheet="Something Else",
                           app_sheet="Another Thing")
+    result = pipeline.process_combined(path, str(tmp_path / "out"), cfg)
+    assert result["stats"]["master_records"] == 1
+    assert result["column_mapping"]["sheets"] == {"leads": "Something Else",
+                                                  "applications": "Another Thing"}
+
+
+def test_e003_only_when_no_sheet_headers_match(tmp_path, cfg):
+    """Unknown tab name AND unrecognisable headers: nothing left to go on."""
+    opaque = [f"Field {i}" for i in range(1, 12)]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Something Else"
+    ws.append(opaque)
+    ws.append(lead("A", "a@x.com"))
+    ws2 = wb.create_sheet("Another Thing")
+    ws2.append(opaque)
+    ws2.append(application("a@x.com"))
+    path = tmp_path / "opaque.xlsx"
+    wb.save(path)
+    wb.close()
+
     with _raises("E003") as exc:
-        pipeline.process_combined(path, str(tmp_path / "out"), cfg)
+        pipeline.process_combined(str(path), str(tmp_path / "out"), cfg)
     assert "Something Else" in exc.value.message      # what the file contains
     assert "Application Data Dump" in exc.value.message  # what it looked for
 

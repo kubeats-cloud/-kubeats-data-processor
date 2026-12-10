@@ -65,6 +65,31 @@ const DEFAULT_IDLE_MS = 120_000;
 /** Cloudflare's documented ceiling for setInactivityTimeout: 6 hours. */
 const MAX_IDLE_MS = 6 * 60 * 60 * 1000;
 
+/**
+ * Cold-start readiness.
+ *
+ * `container.start()` returns as soon as the container is SCHEDULED, not when
+ * the application inside it is listening — so forwarding immediately after a
+ * start races uvicorn's boot and the first request after an idle period comes
+ * back 5xx. There is no "wait for port" primitive in the Durable Object
+ * Container API, so readiness is established the way the docs suggest: by
+ * polling the application's own health endpoint until it answers.
+ *
+ * `/api/v1/health` is the right probe. It is unauthenticated even when
+ * KU_AUTH_ENABLED is true (that is exactly why it exists), it touches no job
+ * state, and a 200 from it means the config loaded and the app is serving.
+ *
+ * The budget is a hard cap. If the container genuinely cannot come up, the
+ * caller gets a clean 503 with a Retry-After rather than a hung request.
+ */
+const READY_BUDGET_MS = 15_000;
+const READY_FIRST_DELAY_MS = 150;
+const READY_MAX_DELAY_MS = 1_000;
+const READY_PROBE_PATH = "/api/v1/health";
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 interface Env {
   API_CONTAINER: DurableObjectNamespace<KuBeatsApiContainer>;
 
@@ -119,6 +144,21 @@ function containerEnv(env: Env): Record<string, string> {
 }
 
 export class KuBeatsApiContainer extends DurableObject<Env> {
+  /**
+   * In-flight (or settled) readiness for the CURRENT container.
+   *
+   * Durable Object `fetch` calls interleave at `await` points, so several
+   * requests can arrive while the container is still booting. They all await
+   * this one promise rather than each running its own probe — and, more
+   * importantly, a request that arrives just after another has called
+   * `start()` waits for readiness instead of seeing `running === true` and
+   * racing ahead into the same 5xx.
+   *
+   * Cleared when the container is found stopped (it slept) and when a probe
+   * fails, so a later request retries rather than inheriting a cached "no".
+   */
+  private readyPromise: Promise<boolean> | null = null;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     // A DO can be revived onto an already-running container (for example
@@ -150,6 +190,77 @@ export class KuBeatsApiContainer extends DurableObject<Env> {
       );
     }
 
+    if (!(await this.ensureReady())) {
+      // The container did not come up inside the budget. A 503 with a
+      // Retry-After is the honest answer: it says "not yet", not "broken",
+      // and it is what a client should back off on. The body matches the
+      // API's own error shape so the UI renders it like any other failure.
+      return new Response(
+        JSON.stringify({
+          code: "container_starting",
+          title: "The processing engine is still starting",
+          message:
+            "The engine runs in a container that sleeps when idle and did " +
+            "not finish starting within " +
+            `${Math.round(READY_BUDGET_MS / 1000)} seconds. Retry in a moment.`,
+          hint: "If this persists, check `wrangler tail` for a container that is failing to boot.",
+          context: {},
+        }),
+        {
+          status: 503,
+          headers: {
+            "content-type": "application/json",
+            "retry-after": "5",
+            "cache-control": "no-store",
+          },
+        },
+      );
+    }
+
+    // The container port speaks plain HTTP. The incoming request's URL is
+    // https://, and forwarding it as-is fails with "Connecting to a container
+    // using HTTPS is not currently supported; use HTTP instead." So the
+    // SCHEME is rewritten and nothing else: same method, path, query, headers
+    // and body, so the Python app still decides everything including CORS,
+    // auth and routing. The hop is Worker-to-container inside Cloudflare's
+    // network, not over the public internet - the browser's connection to the
+    // Worker stays HTTPS.
+    const target = new URL(request.url);
+    target.protocol = "http:";
+
+    return await container
+      .getTcpPort(CONTAINER_PORT)
+      .fetch(new Request(target, request));
+  }
+
+  /**
+   * Make sure the container is up AND answering before anything is forwarded.
+   *
+   * Returns false only after the whole budget has been spent; it never
+   * throws and never waits unbounded.
+   */
+  private async ensureReady(): Promise<boolean> {
+    const container = this.ctx.container;
+    if (!container) return false;
+
+    // A stopped container invalidates any readiness we established for the
+    // previous one — this is the idle-sleep case.
+    if (!container.running) this.readyPromise = null;
+
+    if (!this.readyPromise) {
+      const attempt = this.startAndProbe(container);
+      this.readyPromise = attempt;
+      // Do not cache a failure: the next request should try again.
+      void attempt.then((ok) => {
+        if (!ok && this.readyPromise === attempt) this.readyPromise = null;
+      });
+    }
+    return this.readyPromise;
+  }
+
+  private async startAndProbe(
+    container: NonNullable<DurableObjectState["container"]>,
+  ): Promise<boolean> {
     if (!container.running) {
       container.start({
         image: container.images.base,
@@ -163,9 +274,31 @@ export class KuBeatsApiContainer extends DurableObject<Env> {
       await container.setInactivityTimeout(idleMs(this.env));
     }
 
-    // Forwarded unchanged: same method, path, headers and body. The Python
-    // app decides everything, including CORS and auth.
-    return await container.getTcpPort(CONTAINER_PORT).fetch(request);
+    const port = container.getTcpPort(CONTAINER_PORT);
+    const deadline = Date.now() + READY_BUDGET_MS;
+    let delay = READY_FIRST_DELAY_MS;
+
+    while (Date.now() < deadline) {
+      try {
+        const probe = await port.fetch(`http://container${READY_PROBE_PATH}`);
+        // Drain the body: an unread response holds the connection open.
+        await probe.body?.cancel();
+        if (probe.ok) return true;
+      } catch {
+        // Nothing listening on the port yet. That is the normal state for
+        // the first second or two of a cold start, not an error worth
+        // logging on every attempt.
+      }
+      await sleep(delay);
+      // Gentle backoff: tight at first so a warm-ish start is not delayed,
+      // then easing off so a genuinely dead container is not hammered.
+      delay = Math.min(Math.round(delay * 1.5), READY_MAX_DELAY_MS);
+    }
+
+    console.warn(
+      `container did not answer ${READY_PROBE_PATH} within ${READY_BUDGET_MS}ms`,
+    );
+    return false;
   }
 }
 

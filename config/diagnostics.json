@@ -14,8 +14,8 @@
     },
     "E003": {
       "title": "Required sheet not found",
-      "message": "No {kind} sheet found in '{path}'. Looked for: {aliases}. Workbook contains: {sheets}.",
-      "hint": "Pass the sheet name explicitly, or add the sheet name to input_columns.json sheet_name_aliases."
+      "message": "No {kind} sheet found in '{path}'. No sheet's headers matched the {kind} field set, and no tab name matched: {aliases}. Workbook contains: {sheets}.",
+      "hint": "Sheets are identified by their header row, so the tab name does not matter - this means no sheet carried the expected columns. Pick the sheet explicitly in the mapping step, or check that the right file was uploaded."
     },
     "E004": {
       "title": "Ambiguous column mapping",
@@ -122,7 +122,7 @@
       "title": "BR-02 never splits on '/' in the reference",
       "setting": "campaign.positional_presplit.enabled",
       "doc_ref": "regression_findings.md#3",
-      "summary": "Master Z/AA/AB reference three consecutive lead columns whose 2nd and 3rd headers are empty; 0 of 69,566 campaign values contain a slash. Confirm the layout is stable, or that BR-02's split is intended for future files."
+      "summary": "Master Z/AA/AB reference three consecutive lead columns whose 2nd and 3rd headers are empty; 0 of 69,566 campaign values contain a slash. BR-02 now auto-detects the shape per row - a campaign value containing '/' is split and adjacent columns are ignored, so both the reference layout and real combined-column exports are handled. Confirm the reference layout is still the one your lead dumps use."
     },
     {
       "id": "OD-04",

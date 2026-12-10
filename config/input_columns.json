@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Canonical input field IDs and the header aliases that map to them. Header text is used for identification only and never modifies original data. Matching is case-insensitive and whitespace-trimmed on the header text.",
+  "description": "Canonical input field IDs and the header aliases that map to them. Header text is used for identification only and never modifies original data. Matching is case-insensitive and whitespace-trimmed on the header text. The 'fields' lists are also the signatures that CONTENT-based sheet detection matches a header row against, so 'sheet_name_aliases' is only a fast hint - a sheet named 'Sheet1' is identified by its columns (see business_rules.json sheet_detection).",
   "leads": {
     "sheet_name_aliases": ["Lead Data", "Leads Data", "Lead data dump", "Leads"],
     "fields": [

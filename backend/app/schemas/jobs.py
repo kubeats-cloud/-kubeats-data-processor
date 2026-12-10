@@ -131,11 +131,39 @@ class JobListOut(BaseModel):
 # ----------------------------------------------------------------- sheets
 
 
+class SheetCandidate(BaseModel):
+    """One sheet scored against one canonical field set."""
+    sheet: str
+    matched_fields: int
+    total_fields: int
+    required_ok: bool
+    matched_field_ids: list[str] = Field(default_factory=list)
+
+
+class SheetDetectionOut(BaseModel):
+    """How one kind of sheet was identified, and what else was plausible.
+
+    ``method`` is "explicit" (the operator picked it), "name" (a tab name
+    matched an alias), "content" (the header row matched the field set) or
+    "single_sheet" (the workbook's only non-empty sheet), and None when
+    nothing matched. ``ambiguous`` is True when two sheets scored equally on
+    content, which is a UI's cue to ask rather than assume - the operator
+    answers through POST /jobs/{id}/mapping ``sheets``.
+    """
+    sheet: str | None = None
+    method: str | None = None
+    ambiguous: bool = False
+    selected: str | None = None
+    candidates: list[SheetCandidate] = Field(default_factory=list)
+
+
 class SheetInfo(BaseModel):
     slot: str
     sheets: list[str]
+    non_empty_sheets: list[str] = Field(default_factory=list)
     declared_data_rows: dict[str, int | None] = Field(default_factory=dict)
     detected: dict[str, str | None] = Field(default_factory=dict)
+    detection: dict[str, SheetDetectionOut] = Field(default_factory=dict)
     selected: str | None = None
 
 

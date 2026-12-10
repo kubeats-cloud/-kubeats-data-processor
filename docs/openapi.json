@@ -694,6 +694,94 @@
         "title": "ProcessAcceptedOut",
         "type": "object"
       },
+      "SheetCandidate": {
+        "description": "One sheet scored against one canonical field set.",
+        "properties": {
+          "matched_field_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Field Ids",
+            "type": "array"
+          },
+          "matched_fields": {
+            "title": "Matched Fields",
+            "type": "integer"
+          },
+          "required_ok": {
+            "title": "Required Ok",
+            "type": "boolean"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "total_fields": {
+            "title": "Total Fields",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sheet",
+          "matched_fields",
+          "total_fields",
+          "required_ok"
+        ],
+        "title": "SheetCandidate",
+        "type": "object"
+      },
+      "SheetDetectionOut": {
+        "description": "How one kind of sheet was identified, and what else was plausible.\n\n``method`` is \"explicit\" (the operator picked it), \"name\" (a tab name\nmatched an alias), \"content\" (the header row matched the field set) or\n\"single_sheet\" (the workbook's only non-empty sheet), and None when\nnothing matched. ``ambiguous`` is True when two sheets scored equally on\ncontent, which is a UI's cue to ask rather than assume - the operator\nanswers through POST /jobs/{id}/mapping ``sheets``.",
+        "properties": {
+          "ambiguous": {
+            "default": false,
+            "title": "Ambiguous",
+            "type": "boolean"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/SheetCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          }
+        },
+        "title": "SheetDetectionOut",
+        "type": "object"
+      },
       "SheetInfo": {
         "properties": {
           "declared_data_rows": {
@@ -723,6 +811,20 @@
             },
             "title": "Detected",
             "type": "object"
+          },
+          "detection": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SheetDetectionOut"
+            },
+            "title": "Detection",
+            "type": "object"
+          },
+          "non_empty_sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Non Empty Sheets",
+            "type": "array"
           },
           "selected": {
             "anyOf": [

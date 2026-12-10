@@ -228,21 +228,48 @@ def list_sheets(store: JobStore, settings: Settings, job_id: str) -> dict:
         session = _open_slot(job, settings, slot, cfg)
         try:
             names = session.sheetnames
-            detected = {
-                "leads": session.resolve(cfg.input["leads"]["sheet_name_aliases"]),
-                "applications": session.resolve(
-                    cfg.input["applications"]["sheet_name_aliases"]),
-                "master": (cfg.master["worksheet_name"]
-                           if cfg.master["worksheet_name"] in names else None),
-            }
+            detected, detection = _detect_sheets(session, cfg, job)
             rows = {name: session.declared_data_rows(name) for name in names}
+            non_empty = list(session.detection(cfg).non_empty)
         finally:
             session.close()
         out["files"].append({"slot": slot, "sheets": names,
+                             "non_empty_sheets": non_empty,
                              "declared_data_rows": rows,
                              "detected": detected,
+                             "detection": detection,
                              "selected": job.sheet_selection.get(slot)})
     return out
+
+
+def _detect_sheets(session, cfg, job: Job) -> tuple[dict, dict]:
+    """What this workbook's sheets are, by name AND by content.
+
+    ``detected`` keeps its old shape - {kind: sheet or None} - so an existing
+    client reads it unchanged; it is simply right more often now, because a
+    tab called "Sheet1" is identified by its header row.
+
+    ``detection`` is the detail a UI needs to offer a manual pick: how each
+    sheet was chosen, whether the choice was ambiguous (two sheets scored
+    equally), and every scored candidate behind it. The operator overrides
+    through the existing POST /mapping ``sheets`` field.
+    """
+    detected: dict[str, str | None] = {}
+    detail: dict[str, dict] = {}
+    report = session.detection(cfg)
+
+    for kind, key in (("lead", "leads"), ("application", "applications")):
+        explicit = job.sheet_selection.get(f"{kind}_sheet")
+        name, how = iv.resolve_sheet_for(session, cfg.input[key], kind, cfg,
+                                         explicit)
+        detected[key] = name
+        detail[key] = {**report.report(kind), "sheet": name, "method": how,
+                       "selected": explicit}
+
+    master_sheet = cfg.master["worksheet_name"]
+    detected["master"] = (master_sheet if master_sheet in session.sheetnames
+                          else None)
+    return detected, detail
 
 
 def describe_columns(store: JobStore, settings: Settings, job_id: str) -> dict:
@@ -262,8 +289,9 @@ def describe_columns(store: JobStore, settings: Settings, job_id: str) -> dict:
         spec = cfg.input["leads" if kind == "lead" else "applications"]
         session = _open_slot(job, settings, slot, cfg)
         try:
-            sheet = job.sheet_selection.get(f"{kind}_sheet") or session.resolve(
-                spec["sheet_name_aliases"])
+            sheet, _how = iv.resolve_sheet_for(
+                session, spec, kind, cfg,
+                job.sheet_selection.get(f"{kind}_sheet"))
             if not sheet:
                 out["sheets"].append({"kind": kind, "slot": slot, "sheet": None,
                                       "error": "sheet not detected",
@@ -446,7 +474,7 @@ def _validate_two_sided(job: Job, settings: Settings, cfg):
             errors.append(exc.to_dict())
             continue
         try:
-            sheet = iv.require_sheet(session, spec["sheet_name_aliases"], kind, cfg,
+            sheet = iv.require_sheet(session, spec, kind, cfg,
                                      job.sheet_selection.get(f"{kind}_sheet"))
             mapping = session.mapping(sheet, spec["fields"], cfg.column_mapping,
                                       job.column_overrides.get(kind))

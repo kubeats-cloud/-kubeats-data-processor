@@ -108,12 +108,25 @@ contains a `/` at all** (0 of 69,566). So the documented BR-02 "split on the
 first two slashes" rule never runs against this data — the trio is already
 split.
 
-Handled by `campaign.positional_presplit` (enabled): named `Sou`/`Med`/`Camp`
-headers win when present; otherwise the two columns right of the anchor are
-read by position; otherwise BR-02's slash split still applies (guarded by
-`require_nonempty`). **Decision needed:** confirm the three-consecutive-columns
-layout is a stable property of the export, or whether BR-02's split is the
-intended rule for future files.
+Real CRM exports, however, deliver the trio as ONE combined column
+(`Google / CPC / Admission2027`) with no separate Medium/Campaign columns — so
+both shapes have to work. BR-02 therefore **auto-detects the shape per row**
+(`app/rules/campaign_rule.resolve_campaign`):
+
+1. a campaign value containing `/` is the combined string: split it on the
+   first two slashes and **ignore any adjacent column**;
+2. a value with no `/` uses genuine pre-split columns — named `Sou`/`Med`/`Camp`
+   headers first, then `campaign.positional_presplit`, which claims the two
+   columns right of the anchor only when they are truly **headerless**
+   (`require_blank_headers`) and carry a value (`require_nonempty`);
+3. otherwise the lone value is the Source and Medium/Campaign stay empty.
+
+Before auto-detection, a combined-column upload had a neighbouring column
+(`User Id`) read as the Medium and its whole `A / B / C` string written into
+Master AD. The reference layout is unaffected — it has no slashes and its
+trailing columns really are headerless — and the reference regression stays at
+100.000% on all 36 columns. **Still worth confirming:** that your lead dumps
+keep arriving in one of these two shapes.
 
 ### 4. **NEW** — Excel pass-through references turn blanks into `0`
 

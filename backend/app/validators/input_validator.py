@@ -58,19 +58,60 @@ def open_workbook(path: str, cfg, display_name: str | None = None
 # ------------------------------------------------------------------- E003
 
 
-def require_sheet(session: WorkbookSession, aliases: list[str], kind: str, cfg,
-                  explicit: str | None = None) -> str:
-    """Resolve a sheet by explicit name or alias, or raise E003."""
+def resolve_sheet_for(session: WorkbookSession, spec: dict, kind: str, cfg,
+                      explicit: str | None = None) -> tuple:
+    """Resolve one input sheet. Returns (sheet_name_or_None, how).
+
+    Four ways in, in order of authority:
+
+      ``explicit``       the operator's own pick from the mapping step;
+      ``name``           a tab name matching ``sheet_name_aliases`` - the fast
+                         hint, and what keeps the reference workbook (which has
+                         two application-ish tabs) resolving exactly as before;
+      ``content``        the header row matched against the canonical field set,
+                         so a tab called "Sheet1" is identified by what is in
+                         it rather than what it is called;
+      ``single_sheet``   a workbook with exactly one non-empty sheet uses that
+                         sheet whatever its name - unless content detection
+                         assigned it to the OTHER kind, which is what stops a
+                         combined workbook reading applications as leads.
+
+    ``how`` is None only when every route came up empty; that, and nothing
+    else, is an E003.
+    """
     if explicit:
-        if explicit not in session.sheetnames:
-            cfg.errors.raise_("E003", path=session.display_name, kind=kind,
-                              aliases=_fmt([explicit]), sheets=_fmt(session.sheetnames))
-        return explicit
-    name = session.resolve(aliases)
-    if not name:
-        cfg.errors.raise_("E003", path=session.display_name, kind=kind,
-                          aliases=_fmt(aliases), sheets=_fmt(session.sheetnames))
-    return name
+        return (explicit if explicit in session.sheetnames else None), "explicit"
+
+    name = session.resolve(spec["sheet_name_aliases"])
+    if name:
+        return name, "name"
+
+    settings = cfg.rules.section("sheet_detection")
+    if not settings.get("enabled", True):
+        return None, None
+
+    detection = session.detection(cfg)
+    name = detection.sheet_for(kind)
+    if name:
+        return name, "content"
+
+    single = detection.single_non_empty
+    if (single and settings.get("single_sheet_fallback", True)
+            and not detection.claimed_by_other(kind, single)):
+        return single, "single_sheet"
+    return None, None
+
+
+def require_sheet(session: WorkbookSession, spec: dict, kind: str, cfg,
+                  explicit: str | None = None) -> str:
+    """Resolve a sheet by explicit name, tab name or CONTENT, or raise E003."""
+    name, how = resolve_sheet_for(session, spec, kind, cfg, explicit)
+    if name:
+        return name
+    looked_for = ([explicit] if how == "explicit"
+                  else list(spec["sheet_name_aliases"]))
+    cfg.errors.raise_("E003", path=session.display_name, kind=kind,
+                      aliases=_fmt(looked_for), sheets=_fmt(session.sheetnames))
 
 
 # --------------------------------------------------------------- E002/E004

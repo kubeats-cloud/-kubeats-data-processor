@@ -29,6 +29,11 @@ def _norm(header, collapse_ws: bool = True) -> str:
     return text
 
 
+#: public name for the same throw-away normalization, for other engines
+#: (``sheet_detector``) that have to compare header text the identical way
+normalize_header = _norm
+
+
 # ---------------------------------------------------------------- mapping
 
 
@@ -203,6 +208,13 @@ def resolve_presplit_indices(mapping: "ColumnMapping", split_spec: dict,
     can take over: the reference workbook stores the trio in three CONSECUTIVE
     lead columns whose 2nd and 3rd headers are EMPTY, so no alias can ever
     match them. Returns {part: column_index} or None.
+
+    That blank header is the whole signature of the pre-split layout, so with
+    ``require_blank_headers`` the positional trio is claimed ONLY when the
+    trailing columns really are headerless. A file whose campaign column is
+    followed by named columns ('User Id', 'Merged Lead', ...) has no pre-split
+    trio at all, and BR-02 splits its combined campaign string instead of
+    mistaking a neighbouring column for the Medium.
     """
     headers_norm = {}
     for idx, raw in enumerate(mapping.headers):
@@ -226,14 +238,21 @@ def resolve_presplit_indices(mapping: "ColumnMapping", split_spec: dict,
     if anchor is None:
         return by_alias or None
     offsets = positional.get("offsets", {})
+    require_blank = positional.get("require_blank_headers", True)
     width = len(mapping.headers)
     resolved = {}
     for part in PRESPLIT_PARTS:
         if part not in offsets:
             continue
-        idx = anchor + int(offsets[part])
-        if 0 <= idx < width:
-            resolved[part] = idx
+        offset = int(offsets[part])
+        idx = anchor + offset
+        if not (0 <= idx < width):
+            continue
+        # offset 0 is the anchor itself and keeps its own header; any trailing
+        # column must be headerless to count as part of the pre-split trio
+        if require_blank and offset != 0 and _norm(mapping.headers[idx]) != "":
+            return by_alias or None
+        resolved[part] = idx
     return resolved or None
 
 
@@ -261,6 +280,9 @@ class WorkbookSession:
         # the workbook style tables on every access; a sheet has a handful of
         # distinct styles but millions of cells, so memoize on the style id.
         self._nf_cache: dict = {}
+        # memoized header rows + the content-detection verdict built from them
+        self._header_rows: dict[str, list] | None = None
+        self._detection = None
 
     def _number_format(self, cell) -> str | None:
         key = getattr(cell, "_style_id", None)
@@ -280,7 +302,31 @@ class WorkbookSession:
         return list(self.wb.sheetnames)
 
     def resolve(self, aliases: list[str]) -> str | None:
+        """Tab-NAME match: the fast hint, tried before content detection."""
         return resolve_sheet(self.wb, aliases)
+
+    def header_rows(self) -> dict[str, list]:
+        """{sheet name: header row} for every sheet, read once and memoized.
+
+        One bounded first-row read per sheet off the already-open handle, so
+        content detection never costs a second workbook open.
+        """
+        if self._header_rows is None:
+            self._header_rows = {name: self.header_row(name)
+                                 for name in self.wb.sheetnames}
+        return self._header_rows
+
+    def detection(self, cfg):
+        """Content-based sheet detection for this workbook, memoized.
+
+        Both kinds are resolved in one pass, so a combined workbook asking for
+        its lead sheet and then its application sheet scores the headers once.
+        """
+        from . import sheet_detector
+        if self._detection is None:
+            self._detection = sheet_detector.detect(
+                self.sheetnames, self.header_rows(), cfg)
+        return self._detection
 
     def worksheet(self, sheet_name: str):
         return self.wb[sheet_name]

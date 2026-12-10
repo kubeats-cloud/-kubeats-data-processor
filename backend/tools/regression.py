@@ -90,8 +90,7 @@ def run(ref_path: str, mode: str = "reference_exact",
                               aliases=repr(MASTER_SHEET), sheets=repr(session.sheetnames))
 
         apps_spec = cfg.input["applications"]
-        apps_sheet = iv.require_sheet(session, apps_spec["sheet_name_aliases"],
-                                      "application", cfg)
+        apps_sheet = iv.require_sheet(session, apps_spec, "application", cfg)
         apps_map = session.mapping(apps_sheet, apps_spec["fields"], cfg.column_mapping)
         iv.validate_mapping(apps_map, apps_spec, apps_sheet, "application", cfg)
         key_index = apps_map.field_index(apps_spec["match_key"])
@@ -100,8 +99,7 @@ def run(ref_path: str, mode: str = "reference_exact",
         bench.mark("read_applications")
 
         leads_spec = cfg.input["leads"]
-        leads_sheet = iv.require_sheet(session, leads_spec["sheet_name_aliases"],
-                                       "lead", cfg)
+        leads_sheet = iv.require_sheet(session, leads_spec, "lead", cfg)
         leads_map = session.mapping(leads_sheet, leads_spec["fields"], cfg.column_mapping)
         iv.validate_mapping(leads_map, leads_spec, leads_sheet, "lead", cfg)
         presplit = resolve_presplit_indices(

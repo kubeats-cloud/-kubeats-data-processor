@@ -615,6 +615,25 @@ The job envelope returned by create / upload / mapping / status.
 | `status_url` | string | yes |  |
 | `message` | string | no |  |
 
+### `SheetDetectionOut`
+
+How one kind of sheet was identified, and what else was plausible.
+
+``method`` is "explicit" (the operator picked it), "name" (a tab name
+matched an alias), "content" (the header row matched the field set) or
+"single_sheet" (the workbook's only non-empty sheet), and None when
+nothing matched. ``ambiguous`` is True when two sheets scored equally on
+content, which is a UI's cue to ask rather than assume - the operator
+answers through POST /jobs/{id}/mapping ``sheets``.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `sheet` | string | no |  |
+| `method` | string | no |  |
+| `ambiguous` | boolean | no |  |
+| `selected` | string | no |  |
+| `candidates` | SheetCandidate[] | no |  |
+
 ### `SheetsOut`
 
 | Field | Type | Required | Notes |

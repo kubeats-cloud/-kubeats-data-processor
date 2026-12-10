@@ -95,11 +95,25 @@ def test_no_student_value_is_written_to_the_logs(client, pii_book, caplog):
 
 
 def test_a_failing_run_logs_no_student_value(client, tmp_path, caplog):
-    """The error path is where a value is most likely to be echoed."""
-    leads = [lead(PII["name"], PII["email"], mobile=PII["mobile"])]
-    book = build_workbook(tmp_path / "bad_sheet.xlsx", leads, [],
-                          lead_sheet="Unrecognised Sheet Name",
-                          app_sheet="Also Unrecognised")
+    """The error path is where a value is most likely to be echoed.
+
+    Sheets are identified by their headers now, so an unrecognised tab name
+    alone is no longer a failure - this workbook's headers are unreadable
+    too, which is what still raises E003 with student data in the rows.
+    """
+    from openpyxl import Workbook
+
+    opaque = [f"Field {i}" for i in range(1, 12)]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Unrecognised Sheet Name"
+    ws.append(opaque)
+    ws.append(lead(PII["name"], PII["email"], mobile=PII["mobile"]))
+    ws2 = wb.create_sheet("Also Unrecognised")
+    ws2.append(opaque)
+    book = tmp_path / "bad_sheet.xlsx"
+    wb.save(book)
+    wb.close()
     job_id = create(client)
     assert upload(client, job_id, "workbook", book).status_code == 200
 
