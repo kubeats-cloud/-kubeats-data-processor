@@ -1,0 +1,191 @@
+{
+  "version": "1.2.0",
+  "description": "Diagnostic catalog. Blocking errors (E001-E006) abort a run; warnings (W001-W011) never change the output files and are collected into a structured report. Warning codes are NEVER added as columns to the Master or the CRM upload file - the CRM layout is fixed at exactly 14 columns.",
+  "errors": {
+    "E001": {
+      "title": "Invalid or unreadable workbook",
+      "message": "'{path}' could not be opened as an Excel workbook ({detail}). Save it as .xlsx (Excel 2007 or later) and try again.",
+      "hint": "Legacy .xls, .csv renamed to .xlsx, password-protected and truncated files all fail here."
+    },
+    "E002": {
+      "title": "Required email column not found",
+      "message": "The {kind} sheet '{sheet}' has no student email column. Looked for: {aliases}. Found headers: {headers}.",
+      "hint": "Email is the only join key (BR-01); processing cannot continue without it."
+    },
+    "E003": {
+      "title": "Required sheet not found",
+      "message": "No {kind} sheet found in '{path}'. Looked for: {aliases}. Workbook contains: {sheets}.",
+      "hint": "Pass the sheet name explicitly, or add the sheet name to input_columns.json sheet_name_aliases."
+    },
+    "E004": {
+      "title": "Ambiguous column mapping",
+      "message": "In the {kind} sheet '{sheet}', canonical field '{field}' is claimed by more than one column: {candidates}. Rename or remove the duplicate, or set column_mapping.on_ambiguous to 'first'.",
+      "hint": "An exact header match or alias priority resolves most collisions automatically; this fires only when neither does."
+    },
+    "E005": {
+      "title": "Template / schema mismatch",
+      "message": "'{path}' does not match the expected {expected_count}-column {kind} layout: {detail}",
+      "hint": "Mode 3 (convert) reads an existing Master by column POSITION, so the sheet must have the exact 36-column structure from master_columns.json."
+    },
+    "E006": {
+      "title": "Export failed verification",
+      "message": "The generated file '{path}' failed its post-write integrity check: {detail}",
+      "hint": "The file was written but does not read back with the expected sheet name, headers or row count; treat it as unusable."
+    }
+  },
+  "warnings": {
+    "W001": {
+      "title": "Missing student email",
+      "severity": "high",
+      "scope": "lead",
+      "message": "Lead row has no email address; it cannot be matched to an application and all application-sourced columns stay unmatched."
+    },
+    "W002": {
+      "title": "Duplicate lead email",
+      "severity": "low",
+      "scope": "lead",
+      "message": "This email already appeared on an earlier lead row. Duplicate leads are preserved (matching.duplicate_leads = preserve), so both rows appear in the Master."
+    },
+    "W003": {
+      "title": "Multiple matching applications",
+      "severity": "medium",
+      "scope": "lead",
+      "message": "More than one application row shares this email; the configured duplicate_applications policy selected one of them."
+    },
+    "W004": {
+      "title": "Final source empty",
+      "severity": "medium",
+      "scope": "lead",
+      "message": "BR-03 produced no Source: either the campaign source is missing, or the source is HARD COPY with no Medium to fall back to."
+    },
+    "W005": {
+      "title": "Unparseable registration date",
+      "severity": "medium",
+      "scope": "lead",
+      "message": "BR-05 could not extract a date from the User Registration Date value; the original value was passed through unchanged."
+    },
+    "W006": {
+      "title": "Unrecognised payment status",
+      "severity": "medium",
+      "scope": "lead",
+      "message": "BR-07 (clean mode) found an application ID but a payment status that is neither the approved nor the pending value; form status was left blank."
+    },
+    "W007": {
+      "title": "Lead owner is only an email address",
+      "severity": "low",
+      "scope": "lead",
+      "message": "BR-08 (clean mode) stripped the email address and nothing was left, so no counsellor name could be derived."
+    },
+    "W008": {
+      "title": "Unrecognised verification status",
+      "severity": "medium",
+      "scope": "lead",
+      "message": "BR-06 saw an email or mobile verification value other than VERIFIED / NOT VERIFIED; the combined status was left blank."
+    },
+    "W009": {
+      "title": "Application without a lead",
+      "severity": "medium",
+      "scope": "application",
+      "message": "This application row's email matches no lead row, so it does not appear in the Master. The Master always has exactly one row per lead (BR-01)."
+    },
+    "W010": {
+      "title": "Combined Form Initiated value",
+      "severity": "low",
+      "scope": "lead",
+      "message": "The Form Initiated field holds several values joined by a separator. See form_status.combined_value_match for how it is interpreted."
+    },
+    "W011": {
+      "title": "Payment approved without an application ID",
+      "severity": "high",
+      "scope": "lead",
+      "message": "BR-07 (clean mode) saw an approved payment on a row with no application ID; form status was reported as FORM NOT INITIATED."
+    }
+  },
+  "open_decisions_help": "Unresolved reconciliation items from docs/regression_findings.md. The API reports each one with its CURRENTLY ACTIVE config value so an operator can see what the run assumed; it never resolves them. 'setting' is a dotted path into business_rules.json ('-' when the item is informational).",
+  "open_decisions": [
+    {
+      "id": "OD-01",
+      "title": "Keep the Excel-fidelity quirks on for sign-off?",
+      "setting": "excel_compat.enabled",
+      "doc_ref": "regression_findings.md#1",
+      "summary": "On reproduces the reference byte-for-byte; off gives more correct output (blanks instead of 0, computed values instead of #N/A). Does not affect clean mode."
+    },
+    {
+      "id": "OD-02",
+      "title": "BR-04 / BR-07 / BR-08: reference_exact or clean?",
+      "setting": "mode",
+      "doc_ref": "regression_findings.md#2",
+      "summary": "Disposition fallback scope, form-status source and lead-owner email stripping all differ by mode. Default stays reference_exact until approved."
+    },
+    {
+      "id": "OD-03",
+      "title": "BR-02 never splits on '/' in the reference",
+      "setting": "campaign.positional_presplit.enabled",
+      "doc_ref": "regression_findings.md#3",
+      "summary": "Master Z/AA/AB reference three consecutive lead columns whose 2nd and 3rd headers are empty; 0 of 69,566 campaign values contain a slash. Confirm the layout is stable, or that BR-02's split is intended for future files."
+    },
+    {
+      "id": "OD-04",
+      "title": "Should empty pass-through cells become 0?",
+      "setting": "excel_compat.passthrough_blank_as_zero",
+      "doc_ref": "regression_findings.md#4",
+      "summary": "An Excel reference to an empty cell evaluates to 0. The reference lead dump has no blanks in any pass-through column, so the quirk is unverifiable there. Off by default."
+    },
+    {
+      "id": "OD-05",
+      "title": "Should an unknown verification pair emit FALSE?",
+      "setting": "excel_compat.verification_fallthrough_false",
+      "doc_ref": "regression_findings.md#5",
+      "summary": "The AG formula has no else-branch, so Excel yields boolean FALSE. Never fires in the reference. Off by default: the engine returns blank and raises W008."
+    },
+    {
+      "id": "OD-06",
+      "title": "How should a combined Form Initiated value be read?",
+      "setting": "form_status.combined_value_match",
+      "doc_ref": "regression_findings.md#6",
+      "summary": "8 rows carry two comma+newline joined values. 'exact' reproduces the reference (AH blank); 'any_token' treats the row as initiated. W010 is raised either way."
+    },
+    {
+      "id": "OD-07",
+      "title": "Should the CRM upload de-duplicate lead emails?",
+      "setting": "matching.duplicate_leads",
+      "doc_ref": "regression_findings.md#7",
+      "summary": "The reference lead dump has 7,130 rows whose email already appeared. Duplicates are preserved (one Master row per lead row) and each raises W002, so the CRM receives the same email several times."
+    },
+    {
+      "id": "OD-08",
+      "title": "Map CRM 'Counsellor status' to the disposition?",
+      "setting": "crm_upload.counsellor_status_mapping",
+      "doc_ref": "regression_findings.md#8",
+      "summary": "CRM column 11 is blank in the reference and stays blank unless the CRM owner approves mapping it to Master AE."
+    },
+    {
+      "id": "OD-09",
+      "title": "Row totals during processing are an estimate",
+      "setting": "-",
+      "doc_ref": "regression_findings.md#9",
+      "summary": "Leads are streamed, so the progress denominator comes from the sheet's declared dimension (which Excel can inflate) until the pass ends. Percentages are real work done, never a timer."
+    },
+    {
+      "id": "OD-10",
+      "title": "What makes a finished job review_required rather than completed?",
+      "setting": "-",
+      "doc_ref": "regression_findings.md#10",
+      "summary": "A run with any high-severity warning (W001 missing email, W011 payment approved without an application ID) finishes as review_required. Both states allow download; the distinction is advisory."
+    },
+    {
+      "id": "OD-11",
+      "title": "Formula cells in an uploaded workbook read as their cached value",
+      "setting": "-",
+      "doc_ref": "regression_findings.md#11",
+      "summary": "Inputs are read with data_only=True, so a formula cell yields Excel's CACHED result - blank in a workbook a script generated and nobody ever opened. Lead and application exports contain data rather than formulas, so this does not affect the reference run, but a workbook assembled with formulas must be recalculated in Excel first."
+    },
+    {
+      "id": "OD-12",
+      "title": "Upload hardening is stricter than the CLI",
+      "setting": "-",
+      "doc_ref": "regression_findings.md#12",
+      "summary": "The API gates uploads before openpyxl sees them: zip signature, workbook structure, no macros, no external links, no implausible compression, and the size cap enforced on the stream. run_cli.py opens whatever path it is given, so a workbook the operator trusts but the API rejects as E001 (a legitimate external link, say) must have its links broken and be re-saved."
+    }
+  ]
+}

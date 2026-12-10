@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / frontend (Phase 3)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Secrets & env
+.env
+.env.*
+!.env.example
+
+# Runtime storage & job data
+storage/temporary/*
+storage/exports/*
+!storage/**/.gitkeep
+
+# NEVER commit real student data
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+!templates/*.xlsx
+
+# Generated run artifacts (carry row-level context)
+processing_warnings.json
+regression*.json
+# benchmark output: counts and timings only, but still clutter
+bench*.json
+benchout/
+
+# Design scratch: the seeded storage root, work-in-progress shots and the
+# job ids the capture script writes. The reference/before/after PNGs and the
+# scripts ARE committed - they are the deliverable.
+design/.storage/
+design/.wip/
+design/.jobs.json
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

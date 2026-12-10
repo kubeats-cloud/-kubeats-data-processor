@@ -1,0 +1,2275 @@
+{
+  "components": {
+    "schemas": {
+      "Body_upload_api_v1_jobs__job_id__upload_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "slot": {
+            "description": "leads | applications | workbook | master",
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "file"
+        ],
+        "title": "Body_upload_api_v1_jobs__job_id__upload_post",
+        "type": "object"
+      },
+      "CancelOut": {
+        "properties": {
+          "cancel_requested": {
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "signalled_running_job": {
+            "description": "True when a live run was signalled; False when the job was still queued and will stop before it starts",
+            "title": "Signalled Running Job",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "state",
+          "cancel_requested",
+          "signalled_running_job"
+        ],
+        "title": "CancelOut",
+        "type": "object"
+      },
+      "ColumnSheetOut": {
+        "additionalProperties": true,
+        "properties": {
+          "ambiguous": {
+            "additionalProperties": true,
+            "title": "Ambiguous",
+            "type": "object"
+          },
+          "headers": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Headers",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mapped": {
+            "additionalProperties": true,
+            "title": "Mapped",
+            "type": "object"
+          },
+          "missing_required": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Required",
+            "type": "array"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          },
+          "unmapped_headers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Unmapped Headers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "slot"
+        ],
+        "title": "ColumnSheetOut",
+        "type": "object"
+      },
+      "ColumnsOut": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "on_ambiguous": {
+            "title": "On Ambiguous",
+            "type": "string"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSheetOut"
+            },
+            "title": "Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_id",
+          "mode",
+          "on_ambiguous",
+          "sheets"
+        ],
+        "title": "ColumnsOut",
+        "type": "object"
+      },
+      "CreateJobRequest": {
+        "properties": {
+          "mode": {
+            "description": "two = separate lead + application files; combined = one workbook with both sheets; convert = an existing 36-column Master",
+            "enum": [
+              "two",
+              "combined",
+              "convert"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "CreateJobRequest",
+        "type": "object"
+      },
+      "DeleteOut": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "directory": {
+            "description": "The job directory's NAME (job_<id>), not its path on the server - see regression finding 13",
+            "title": "Directory",
+            "type": "string"
+          },
+          "directory_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Absolute path, present only when KU_DEBUG is on",
+            "title": "Directory Path"
+          },
+          "directory_removed": {
+            "title": "Directory Removed",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "deleted",
+          "directory_removed",
+          "directory"
+        ],
+        "title": "DeleteOut",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "Every non-2xx response body.\n\n``code`` is a diagnostics code (E001-E006) when the engine rejected the\ninput, otherwise a short machine token such as ``job_not_found``.",
+        "example": {
+          "code": "E002",
+          "context": {
+            "kind": "lead"
+          },
+          "hint": "Email is the only join key (BR-01); processing cannot continue without it.",
+          "message": "The lead sheet 'Lead data dump' has no student email column. Looked for: 'Registered Email', 'Email', 'Email ID'. Found headers: 'Student Contact', ...",
+          "title": "Required email column not found"
+        },
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "context": {
+            "additionalProperties": true,
+            "title": "Context",
+            "type": "object"
+          },
+          "hint": {
+            "default": "",
+            "title": "Hint",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthOut": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "diagnostics_version": {
+            "title": "Diagnostics Version",
+            "type": "string"
+          },
+          "excel_compat": {
+            "title": "Excel Compat",
+            "type": "boolean"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "master_columns": {
+            "title": "Master Columns",
+            "type": "integer"
+          },
+          "rule_mode": {
+            "title": "Rule Mode",
+            "type": "string"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "title": "Settings",
+            "type": "object"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "upload_columns": {
+            "title": "Upload Columns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "api_version",
+          "rule_mode",
+          "rule_version",
+          "diagnostics_version",
+          "excel_compat",
+          "master_columns",
+          "upload_columns",
+          "jobs",
+          "settings"
+        ],
+        "title": "HealthOut",
+        "type": "object"
+      },
+      "JobListOut": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobOut"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobs",
+          "total"
+        ],
+        "title": "JobListOut",
+        "type": "object"
+      },
+      "JobOut": {
+        "additionalProperties": true,
+        "description": "The job envelope returned by create / upload / mapping / status.",
+        "properties": {
+          "available_downloads": {
+            "description": "The {kind} segments of /download/{kind} this job produced - usable directly as a path segment",
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Downloads",
+            "type": "array"
+          },
+          "cancel_requested": {
+            "default": false,
+            "title": "Cancel Requested",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": true,
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "diagnostics_version": {
+            "default": "",
+            "title": "Diagnostics Version",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "excel_compat": {
+            "default": false,
+            "title": "Excel Compat",
+            "type": "boolean"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/UploadedFileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "input_fingerprint": {
+            "default": "",
+            "title": "Input Fingerprint",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "missing_slots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Slots",
+            "type": "array"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "progress": {
+            "additionalProperties": true,
+            "title": "Progress",
+            "type": "object"
+          },
+          "required_slots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Slots",
+            "type": "array"
+          },
+          "rule_mode": {
+            "title": "Rule Mode",
+            "type": "string"
+          },
+          "rule_version": {
+            "default": "",
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "sheet_selection": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Sheet Selection",
+            "type": "object"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "warning_totals": {
+            "$ref": "#/components/schemas/WarningTotals"
+          }
+        },
+        "required": [
+          "job_id",
+          "mode",
+          "state",
+          "created_at",
+          "updated_at",
+          "rule_mode"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "MappingRequest": {
+        "additionalProperties": false,
+        "description": "Confirm or override the detected mapping.\n\n``columns`` is keyed by side (\"lead\" / \"application\") and maps a canonical\nfield_id to a 0-based column index. An override settles any ambiguity for\nthat field, so confirming a mapping is how an operator clears E004.",
+        "example": {
+          "columns": {
+            "lead": {
+              "registered_email": 2
+            }
+          },
+          "sheets": {
+            "application_sheet": "Application Data Dump",
+            "lead_sheet": "Lead data dump"
+          }
+        },
+        "properties": {
+          "columns": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "sheets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "MappingRequest",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "properties": {
+          "filtered": {
+            "title": "Filtered",
+            "type": "boolean"
+          },
+          "headers": {
+            "items": {},
+            "title": "Headers",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_is_exact": {
+            "description": "False when the total is a lower bound (a filtered scan that stopped early) or the sheet's declared dimension",
+            "title": "Total Is Exact",
+            "type": "boolean"
+          },
+          "total_pages": {
+            "title": "Total Pages",
+            "type": "integer"
+          },
+          "warned_rows_truncated": {
+            "default": false,
+            "title": "Warned Rows Truncated",
+            "type": "boolean"
+          },
+          "warnings_only": {
+            "default": false,
+            "title": "Warnings Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job_id",
+          "target",
+          "sheet",
+          "headers",
+          "rows",
+          "page",
+          "page_size",
+          "total",
+          "total_is_exact",
+          "total_pages",
+          "returned",
+          "filtered"
+        ],
+        "title": "PreviewOut",
+        "type": "object"
+      },
+      "PreviewRow": {
+        "properties": {
+          "row": {
+            "description": "1-based ordinal among DATA rows",
+            "title": "Row",
+            "type": "integer"
+          },
+          "values": {
+            "items": {},
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "row",
+          "values"
+        ],
+        "title": "PreviewRow",
+        "type": "object"
+      },
+      "ProcessAcceptedOut": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "message": {
+            "default": "Processing queued; poll the status endpoint for progress.",
+            "title": "Message",
+            "type": "string"
+          },
+          "queued": {
+            "default": true,
+            "title": "Queued",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "state",
+          "status_url"
+        ],
+        "title": "ProcessAcceptedOut",
+        "type": "object"
+      },
+      "SheetInfo": {
+        "properties": {
+          "declared_data_rows": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Declared Data Rows",
+            "type": "object"
+          },
+          "detected": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Detected",
+            "type": "object"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "sheets"
+        ],
+        "title": "SheetInfo",
+        "type": "object"
+      },
+      "SheetSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "application_sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Sheet"
+          },
+          "lead_sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Sheet"
+          },
+          "master_sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Sheet"
+          }
+        },
+        "title": "SheetSelection",
+        "type": "object"
+      },
+      "SheetsOut": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SheetInfo"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "mode",
+          "files"
+        ],
+        "title": "SheetsOut",
+        "type": "object"
+      },
+      "SummaryOut": {
+        "additionalProperties": true,
+        "properties": {
+          "benchmark": {
+            "additionalProperties": true,
+            "description": "rows, seconds, rows_per_second, peak_process_mb and the phase split. The server pid is included only under KU_DEBUG",
+            "title": "Benchmark",
+            "type": "object"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "diagnostics_version": {
+            "default": "",
+            "title": "Diagnostics Version",
+            "type": "string"
+          },
+          "distributions": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Distributions",
+            "type": "object"
+          },
+          "excel_compat": {
+            "default": false,
+            "title": "Excel Compat",
+            "type": "boolean"
+          },
+          "input_fingerprint": {
+            "default": "",
+            "title": "Input Fingerprint",
+            "type": "string"
+          },
+          "integrity": {
+            "additionalProperties": true,
+            "description": "Per-export post-write check: file (BASENAME, never a server path), sheet, columns, rows, verified, verify_mode",
+            "title": "Integrity",
+            "type": "object"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "open_decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Open Decisions",
+            "type": "array"
+          },
+          "rule_mode": {
+            "title": "Rule Mode",
+            "type": "string"
+          },
+          "rule_version": {
+            "default": "",
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "warning_total": {
+            "default": 0,
+            "title": "Warning Total",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/WarningCount"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_id",
+          "mode",
+          "state",
+          "rule_mode"
+        ],
+        "title": "SummaryOut",
+        "type": "object"
+      },
+      "UploadedFileOut": {
+        "properties": {
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "original_name": {
+            "title": "Original Name",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          },
+          "stored_name": {
+            "title": "Stored Name",
+            "type": "string"
+          },
+          "uploaded_at": {
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "original_name",
+          "stored_name",
+          "size_bytes",
+          "fingerprint",
+          "uploaded_at"
+        ],
+        "title": "UploadedFileOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationOut": {
+        "additionalProperties": true,
+        "properties": {
+          "checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "diagnostics_version": {
+            "title": "Diagnostics Version",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorBody"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "excel_compat": {
+            "title": "Excel Compat",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "open_decisions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Open Decisions",
+            "type": "array"
+          },
+          "rule_mode": {
+            "title": "Rule Mode",
+            "type": "string"
+          },
+          "warning_catalog": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Warning Catalog",
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_id",
+          "mode",
+          "ok",
+          "rule_mode",
+          "excel_compat",
+          "diagnostics_version"
+        ],
+        "title": "ValidationOut",
+        "type": "object"
+      },
+      "WarningCount": {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "scope": {
+            "default": "",
+            "title": "Scope",
+            "type": "string"
+          },
+          "severity": {
+            "default": "",
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ],
+        "title": "WarningCount",
+        "type": "object"
+      },
+      "WarningItem": {
+        "additionalProperties": true,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "scope": {
+            "default": "lead",
+            "title": "Scope",
+            "type": "string"
+          },
+          "severity": {
+            "default": "",
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "WarningItem",
+        "type": "object"
+      },
+      "WarningTotals": {
+        "properties": {
+          "by_code": {
+            "items": {
+              "$ref": "#/components/schemas/WarningCount"
+            },
+            "title": "By Code",
+            "type": "array"
+          },
+          "distinct_codes": {
+            "default": 0,
+            "title": "Distinct Codes",
+            "type": "integer"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "title": "WarningTotals",
+        "type": "object"
+      },
+      "WarningsOut": {
+        "properties": {
+          "by_code": {
+            "items": {
+              "$ref": "#/components/schemas/WarningCount"
+            },
+            "title": "By Code",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WarningItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "items_retained": {
+            "default": 0,
+            "title": "Items Retained",
+            "type": "integer"
+          },
+          "items_truncated": {
+            "default": false,
+            "title": "Items Truncated",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "max_retained": {
+            "default": 0,
+            "title": "Max Retained",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_pages": {
+            "title": "Total Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id",
+          "page",
+          "page_size",
+          "total",
+          "total_pages",
+          "returned",
+          "items"
+        ],
+        "title": "WarningsOut",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "\nTurns a Leads workbook and an Application workbook into the **36-column Master\nWorking File** and the exact **14-column KU Beats CRM Upload File**.\n\n* Deterministic and local - no LLM, no outbound network calls.\n* Two rule modes (`reference_exact`, `clean`) plus the `excel_compat`\n  fidelity toggle, all driven by `config/business_rules.json`.\n* Blocking problems come back as **E001-E006**; non-blocking ones as\n  **W001-W011** in a separate report that is never a column of the CRM file.\n\n**Flow:** `POST /jobs` -> `POST /jobs/{id}/upload` -> `GET /sheets` ->\n`GET /columns` -> `POST /mapping` -> `POST /validate` -> `POST /process` ->\npoll `GET /status` -> `GET /summary`, `GET /preview/*`, `GET /download/*`.\n\n**Downloads.** `available_downloads` on a finished job lists the `{kind}`\nsegments of `/download/{kind}` - use an entry directly as the path segment.\n\n**Auth.** Off by default (local single-operator install). With\n`KU_AUTH_ENABLED=true` every route here except `/health` needs\n`Authorization: Bearer <KU_AUTH_SECRET>`.\n\n**Server paths** are never returned. Generated files are named by basename and\njob directories by `job_<id>`; `KU_DEBUG=true` adds the real locations back for\nlocal troubleshooting.\n",
+    "title": "KU Beats Data Processor API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/diagnostics": {
+      "get": {
+        "operationId": "diagnostics_api_v1_diagnostics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Diagnostics Api V1 Diagnostics Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The E001-E006 / W001-W011 catalog and the open decisions",
+        "tags": [
+          "jobs",
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness plus the active rule set and output shape",
+        "tags": [
+          "jobs",
+          "meta"
+        ]
+      }
+    },
+    "/api/v1/jobs": {
+      "get": {
+        "operationId": "list_jobs_api_v1_jobs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List jobs, newest first",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "post": {
+        "operationId": "create_job_api_v1_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a job (mode: two | combined | convert)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "delete": {
+        "operationId": "delete_job_api_v1_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove the job and its temp directory",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "get": {
+        "operationId": "get_job_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch one job envelope",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/cancel": {
+      "post": {
+        "operationId": "cancel_api_v1_jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cooperative cancel (stops within a few hundred rows)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/columns": {
+      "get": {
+        "operationId": "columns_api_v1_jobs__job_id__columns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColumnsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detected columns, the proposed alias mapping and any ambiguities",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/download/master": {
+      "get": {
+        "operationId": "download_master_api_v1_jobs__job_id__download_master_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the 36-column Master (completed | review_required)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/download/report": {
+      "get": {
+        "operationId": "download_report_api_v1_jobs__job_id__download_report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the warnings/validation report (separate from the 14-column CRM file)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/download/upload": {
+      "get": {
+        "operationId": "download_upload_api_v1_jobs__job_id__download_upload_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download the 14-column CRM upload file",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/mapping": {
+      "post": {
+        "operationId": "mapping_api_v1_jobs__job_id__mapping_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm or override the sheet + column mapping",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/preview/master": {
+      "get": {
+        "operationId": "preview_master_api_v1_jobs__job_id__preview_master_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warnings_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Warnings Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Paginated Master preview (page, page_size, search, warnings-only)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/preview/upload": {
+      "get": {
+        "operationId": "preview_upload_api_v1_jobs__job_id__preview_upload_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warnings_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Warnings Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Paginated CRM Upload preview (same controls)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/process": {
+      "post": {
+        "operationId": "process_api_v1_jobs__job_id__process_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessAcceptedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queue processing in the background (queued -> processing -> completed | review_required)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/sheets": {
+      "get": {
+        "operationId": "sheets_api_v1_jobs__job_id__sheets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sheet names found in the uploaded workbook(s)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/status": {
+      "get": {
+        "operationId": "status_api_v1_jobs__job_id__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Real stage + row progress (never a timer)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/summary": {
+      "get": {
+        "operationId": "summary_api_v1_jobs__job_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Match counts, distributions, rule version and the open decisions the run assumed",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/upload": {
+      "post": {
+        "operationId": "upload_api_v1_jobs__job_id__upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_v1_jobs__job_id__upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload a workbook into a slot (size-capped, signature + structure checked)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/validate": {
+      "post": {
+        "operationId": "validate_api_v1_jobs__job_id__validate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run input validation; returns E001-E006 plus the W001-W011 catalog and the open decisions",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/warnings": {
+      "get": {
+        "operationId": "warnings_api_v1_jobs__job_id__warnings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "comma-separated codes",
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated codes",
+              "title": "Code"
+            }
+          },
+          {
+            "description": "low | medium | high",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "low | medium | high",
+              "title": "Severity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarningsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structured W001-W011 warnings, paginated and filterable",
+        "tags": [
+          "jobs"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Create, feed, run and read a processing job.",
+      "name": "jobs"
+    },
+    {
+      "description": "Health, the diagnostics catalog and the unresolved reconciliation decisions.",
+      "name": "meta"
+    }
+  ]
+}

@@ -1,0 +1,296 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ------------------------------------------------------------------
+     KU LeadOps design tokens.
+
+     One token set, two themes. Every colour in the app resolves through a
+     variable below, so the dark theme is the same ramp re-pointed rather
+     than a second stylesheet - and a component never needs a `dark:` class
+     to get its colours right.
+
+     Values are HSL triplets (no `hsl()` wrapper) so Tailwind can compose
+     them with an alpha channel: `bg-primary/10` works on every token here.
+
+     The brand ramp, sampled from the mockups:
+       crimson      #E11D2B   primary actions, active nav, the ring
+       crimson deep #C41722   hover, and TEXT on a soft crimson tint
+       crimson soft #FCE8EA   active tabs, soft badges, icon wells
+       amber        #FB923C   the secondary accent - decorative only, never
+                              text on white (2.26:1); amber TEXT uses
+                              --warning-ink
+       blob         #FF6B6B -> #FF9A3C -> #FFC24B, the signature top-right
+                              wash
+
+     Contrast: every foreground/background pairing used for text clears
+     WCAG AA (4.5:1) in both themes. Where the mockup's own value fell
+     short it was deepened rather than dropped - muted #6B7280 -> #616874
+     (4.48 -> 5.21 on the page background, and 4.78 on the soft crimson tint,
+     which is the tightest ground it ever sits on), info #2563EB -> #1F57D6,
+     success #1A7F4B -> #177544, warning ink #B45309 -> #A14A07.
+
+     Two rules follow from that and are worth stating, because breaking
+     either is how this palette fails an audit:
+
+       * crimson as TEXT uses --primary-strong (#C41722 light / #FF4D5C
+         dark), never --primary. The solid #E11D2B is a FILL colour: it
+         carries white text at 4.76:1, but as text on a light ground it is
+         only 4.33:1.
+       * amber as TEXT uses --warning-ink (#A14A07). The decorative #FB923C
+         is 2.26:1 on white and must never carry words.
+     ------------------------------------------------------------------ */
+  :root {
+    /* surfaces */
+    --background: 300 6% 97%;        /* #F7F6F7 warm page grey */
+    --foreground: 213 13% 14%;       /* #1F2328 body ink */
+    --heading: 221 39% 11%;          /* #111827 heading ink */
+
+    --card: 0 0% 100%;
+    --card-foreground: 213 13% 14%;
+    --card-raised: 0 0% 100%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 213 13% 14%;
+
+    /* brand */
+    --primary: 356 77% 50%;          /* #E11D2B */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 356 79% 43%;    /* #C41722 */
+    --primary-strong: 356 79% 43%;   /* text on a soft crimson tint */
+    --primary-soft: 354 77% 95%;     /* #FCE8EA */
+
+    /* `accent` is the brand too: every existing accent CTA is a crimson
+       CTA in this skin. The amber below is the DECORATIVE second colour. */
+    --accent: 356 77% 50%;
+    --accent-foreground: 0 0% 100%;
+
+    --amber: 27 96% 61%;             /* #FB923C - fills, charts, icon wells */
+    --amber-soft: 48 96% 89%;
+
+    --secondary: 300 6% 95%;
+    --secondary-foreground: 221 39% 11%;
+
+    --muted: 300 6% 96%;
+    --muted-foreground: 218 9% 42%;  /* #616874 */
+
+    /* status: `-soft` is the pill background, the base is its text ink */
+    --success: 149 67% 27%;
+    --success-foreground: 0 0% 100%;
+    --success-soft: 148 45% 94%;
+
+    --warning: 27 96% 61%;           /* decorative amber (icons, bars) */
+    --warning-ink: 26 92% 33%;       /* readable amber text */
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 48 96% 89%;
+
+    --info: 222 75% 48%;
+    --info-foreground: 0 0% 100%;
+    --info-soft: 224 100% 95%;
+
+    --destructive: 4 76% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 4 93% 94%;
+
+    /* lines and focus */
+    --border: 240 6% 93%;            /* #ECECEE hairline */
+    --border-strong: 240 5% 87%;
+    --input: 240 6% 90%;
+    --ring: 356 77% 50%;
+
+    /* the signature top-right wash */
+    --blob-1: 0 100% 71%;            /* #FF6B6B coral */
+    --blob-2: 29 100% 62%;           /* #FF9A3C orange */
+    --blob-3: 40 100% 65%;           /* #FFC24B amber */
+    --blob-alpha: 0.42;
+
+    /* shape and depth */
+    --radius: 0.875rem;              /* 14px cards */
+    --radius-btn: 0.625rem;          /* 10px buttons, inputs, pills */
+    --shadow-card: 0 1px 2px hsl(240 6% 10% / 0.05),
+                   0 4px 16px hsl(240 6% 10% / 0.05);
+    --shadow-raised: 0 1px 2px hsl(240 6% 10% / 0.06),
+                     0 8px 28px hsl(240 6% 10% / 0.08);
+    --shadow-pop: 0 8px 32px hsl(240 6% 10% / 0.14);
+  }
+
+  .dark {
+    /* Warm near-black rather than the old navy: the brand is red/orange, and
+       a blue-black ground fights it. Surfaces step 7% -> 10% -> 13% so a card
+       on a card still reads as raised without a border doing all the work. */
+    --background: 270 6% 7%;         /* #121113 */
+    --foreground: 288 9% 90%;        /* #E6E2E7 */
+    --heading: 300 10% 96%;          /* #F6F4F6 */
+
+    --card: 280 6% 10%;              /* #1A181B */
+    --card-foreground: 288 9% 90%;
+    --card-raised: 285 6% 13%;       /* #211E22 */
+
+    --popover: 285 6% 13%;
+    --popover-foreground: 288 9% 90%;
+
+    /* Crimson lifts to #FF4D5C so it clears AA as TEXT on the dark ground
+       (5.80:1). Solid crimson buttons keep the brand #E11D2B with white
+       text (4.76:1) - lifting those too would wash the brand out. */
+    --primary: 356 77% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 355 100% 65%;
+    --primary-strong: 355 100% 65%;  /* #FF4D5C - crimson as text */
+    --primary-soft: 349 38% 16%;     /* #3A1A20 */
+
+    --accent: 356 77% 50%;
+    --accent-foreground: 0 0% 100%;
+
+    --amber: 31 97% 72%;             /* #FDBA74 */
+    --amber-soft: 39 66% 14%;
+
+    --secondary: 285 6% 15%;
+    --secondary-foreground: 300 10% 96%;
+
+    --muted: 285 6% 14%;
+    --muted-foreground: 283 4% 64%;  /* #A49FA6 */
+
+    --success: 150 62% 61%;          /* #5CD99A */
+    --success-foreground: 150 60% 8%;
+    --success-soft: 147 48% 13%;
+
+    --warning: 31 97% 72%;
+    --warning-ink: 43 96% 56%;       /* #FBBF24 */
+    --warning-foreground: 39 70% 8%;
+    --warning-soft: 39 66% 14%;
+
+    --info: 221 100% 75%;            /* #7FA8FF */
+    --info-foreground: 225 50% 10%;
+    --info-soft: 225 43% 16%;
+
+    --destructive: 5 100% 75%;       /* #FF8A80 */
+    --destructive-foreground: 3 50% 10%;
+    --destructive-soft: 3 46% 16%;
+
+    --border: 288 5% 18%;            /* #302C31 */
+    --border-strong: 283 6% 24%;
+    --input: 283 6% 22%;
+    --ring: 355 100% 65%;
+
+    /* the wash has to recede on a dark ground or it reads as a light leak */
+    --blob-1: 0 90% 62%;
+    --blob-2: 29 95% 55%;
+    --blob-3: 40 95% 58%;
+    --blob-alpha: 0.3;
+
+    --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.5), 0 4px 16px hsl(0 0% 0% / 0.35);
+    --shadow-raised: 0 1px 2px hsl(0 0% 0% / 0.55),
+                     0 8px 28px hsl(0 0% 0% / 0.45);
+    --shadow-pop: 0 8px 32px hsl(0 0% 0% / 0.6);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply antialiased;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv11", "ss01";
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-heading;
+    letter-spacing: -0.014em;
+  }
+
+  /* A visible, consistent focus ring everywhere - keyboard users should never
+     have to guess where they are. Crimson clears 3:1 against both grounds. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Respect the OS reduced-motion setting: transitions are decorative here. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /**
+   * The signature wash in the top-right of every page.
+   *
+   * Two static radial gradients, no animation and no image: it costs one
+   * repaint and nothing at runtime. `pointer-events-none` and
+   * `aria-hidden` on the element keep it out of the way of both the mouse
+   * and the accessibility tree.
+   */
+  .brand-wash {
+    background:
+      radial-gradient(
+        22rem 13rem at 84% 0%,
+        hsl(var(--blob-1) / var(--blob-alpha)) 0%,
+        hsl(var(--blob-1) / 0) 72%
+      ),
+      radial-gradient(
+        19rem 11rem at 99% -4%,
+        hsl(var(--blob-2) / calc(var(--blob-alpha) * 1.2)) 0%,
+        hsl(var(--blob-2) / 0) 70%
+      ),
+      radial-gradient(
+        14rem 9rem at 110% 7%,
+        hsl(var(--blob-3) / var(--blob-alpha)) 0%,
+        hsl(var(--blob-3) / 0) 72%
+      );
+  }
+
+  /* Dense data tables need their own scrollbar treatment or they dominate
+     the layout on Windows. */
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-border-strong;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+
+  /* Screen-reader-only, used for table captions and live regions. */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

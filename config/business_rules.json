@@ -1,0 +1,194 @@
+{
+  "version": "1.1.0",
+  "mode": "reference_exact",
+  "_mode_help": "Global default mode for every rule. 'reference_exact' reproduces the manual reference workbook formulas byte-for-byte (used for regression sign-off). 'clean' applies the newer rules described in the development doc (disposition fallback for all non-special stages, application-id/payment form status, lead-owner email stripping, blanks instead of #N/A). Each rule below may override the global mode via its own 'mode' key.",
+
+  "excel_compat": {
+    "_help": "Excel-fidelity toggle. When enabled AND the active mode is listed in applies_to_modes, the engine reproduces the spreadsheet's EVALUATION QUIRKS so the Master byte-matches the reference workbook. These quirks are artifacts of Excel formula evaluation, not business rules: they make the output less correct but exactly comparable. This block must never affect 'clean' output - keep 'clean' out of applies_to_modes.",
+    "enabled": true,
+    "applies_to_modes": ["reference_exact"],
+
+    "matched_blank_lookup_value": 0,
+    "matched_blank_lookup_fields": ["select_program", "application_id", "lead_stage", "campus", "payment_approved"],
+    "_matched_blank_help": "Master E/F/Q/S/X come from VLOOKUP. When the lead DOES match an application but the looked-up cell is empty, Excel's VLOOKUP returns 0, not a blank. AC (a plain copy of S) inherits it automatically.",
+
+    "priority_claim_blank_value": 0,
+    "_priority_claim_help": "Master Y is IFERROR(VLOOKUP(...),0), so an unmatched lead gives 0 (see unmatched.priority_claim) AND a matched-but-blank claim gives 0 via the matched-blank quirk above.",
+
+    "propagate_na_through_form_status": true,
+    "_propagate_na_help": "Master AH references AE inside AND(). Excel's AND() does not short-circuit, so when AE is #N/A (unmatched lead) the whole AH formula errors to #N/A - but ONLY when the Form Initiated field is not 'NA', because that branch returns before AE is ever touched.",
+
+    "na_as_error_cell": true,
+    "_na_as_error_help": "Write #N/A as a real Excel error cell (type 'e') instead of the text '#N/A', matching the reference.",
+
+    "passthrough_blank_as_zero": false,
+    "_passthrough_help": "OPEN DECISION (docs/regression_findings.md, decision 4). Master pass-through columns are plain cross-sheet references, and an Excel reference to an EMPTY cell evaluates to 0. The reference lead dump has no blanks in any pass-through column, so this quirk never fires there and cannot be validated against it. Default off: enabling it would write 0 into genuinely empty pass-through cells.",
+
+    "verification_fallthrough_false": false,
+    "_verification_fallthrough_help": "OPEN DECISION (docs/regression_findings.md, decision 5). The AG formula's innermost IF has no else-branch, so an unrecognised verification pair evaluates to the boolean FALSE in Excel. Every row in the reference uses VERIFIED/NOT VERIFIED, so this never fires there. Default off: the engine returns blank and raises W008 instead."
+  },
+
+  "column_mapping": {
+    "_help": "Alias auto-detection for input sheets. Header text is normalized for IDENTIFICATION ONLY - original cell values and original header strings are never modified, and the normalized form is never written to an output file.",
+    "prefer_exact_header_match": true,
+    "alias_priority": true,
+    "collapse_internal_whitespace": true,
+    "on_ambiguous": "error",
+    "_on_ambiguous_help": "'error' raises E004 when two different headers claim the same canonical field and neither wins on exact match nor on alias priority. 'first' keeps the left-most column and records the ambiguity in the mapping report instead of failing."
+  },
+
+  "matching": {
+    "primary_key": "email",
+    "case_insensitive": true,
+    "trim_whitespace": true,
+    "preserve_original_email": true,
+    "duplicate_leads": "preserve",
+    "duplicate_applications": "first_match",
+    "_duplicate_applications_help": "first_match | last_match. Either way the competing match raises W003.",
+    "warn_duplicate_leads": true,
+    "warn_application_without_lead": true
+  },
+
+  "unmatched": {
+    "_help": "How Master cells sourced from the matched application behave when a lead has no application. 'reference_na' writes the literal #N/A the reference VLOOKUPs produce; 'clean_blank' writes blank. priority_claim uses its own fallback (0 in reference, blank in clean).",
+    "reference_exact": { "application_fields": "reference_na", "priority_claim": 0 },
+    "clean":           { "application_fields": "clean_blank", "priority_claim": null }
+  },
+
+  "missing_markers": ["", "NA", "N/A", "NULL", "#N/A"],
+
+  "campaign": {
+    "_help": "BR-02. Split 'Source / Medium / Campaign' on the first two slashes. If pre-split columns are mapped in input_columns.json, use them instead.",
+    "split_char": "/",
+    "max_parts": 3,
+    "prefer_presplit_columns": true,
+    "positional_presplit": {
+      "_help": "OPEN DECISION (docs/regression_findings.md, decision 3). In the reference workbook Master Z/AA/AB are plain references to three CONSECUTIVE lead columns starting at 'Primary Registration Campaign' - the 2nd and 3rd of those columns are HEADERLESS, so alias detection cannot see them, and no campaign value in the reference contains a slash at all, so BR-02's split never runs there. When enabled the reader also reads the two columns to the right of the anchor and treats the trio as already split.",
+      "enabled": true,
+      "anchor_field": "primary_registration_campaign",
+      "offsets": { "source": 0, "medium": 1, "campaign": 2 },
+      "require_nonempty": ["medium"],
+      "_require_nonempty_help": "Only accept the positional trio when these parts actually carry a value in that row; otherwise fall back to splitting the anchor on split_char. This keeps the rule safe for lead files that have no pre-split columns."
+    }
+  },
+
+  "source": {
+    "_help": "BR-03. Final source (Master AD). Reference: priority claim when present and non-zero, else Medium when Source is Hard Copy, else Source.",
+    "priority_claim_override": true,
+    "hard_copy_value": "HARD COPY",
+    "hard_copy_match": "case_insensitive",
+    "hard_copy_fallback": "medium",
+    "default_source": "source",
+    "reference_exact": { "treat_markers_as_missing": false, "warn_on_missing": false },
+    "clean":           { "treat_markers_as_missing": true,  "warn_on_missing": true }
+  },
+
+  "disposition": {
+    "_help": "BR-04. Final disposition (Master AE).",
+    "application_stages": ["APPL BY L1", "APPL BY L3", "APPL BY L1 & L3", "APPL DIRECTLY"],
+    "application_output": "APPLICATION FORM FILLED",
+    "untouched_markers": ["UNTOUCHED", "UNTOUCHED_"],
+    "na_marker": "NA",
+    "default_value": "UNTOUCHED",
+    "reference_exact": {
+      "_logic": "Fallback to L3 then L1 ONLY when Lead Stage is an untouched marker; APPL stages -> application_output; any other value (incl. #N/A passthrough) returns the Lead Stage as-is.",
+      "fallback_scope": "untouched_only",
+      "fallback_order": ["l3_calling_stage", "l1_calling_stage"]
+    },
+    "clean": {
+      "_logic": "APPL stages -> application_output; else fall back to L3 then L1 for ALL non-special stages; else default_value.",
+      "fallback_scope": "all_non_special",
+      "fallback_order": ["l3_calling_stage", "l1_calling_stage"]
+    }
+  },
+
+  "registration_date": {
+    "_help": "BR-05. Strip time from registration date (Master AF).",
+    "reference_exact": { "method": "left_n", "left_n": 10, "output_type": "text" },
+    "clean":           { "method": "regex_date", "preserve_original_format": true }
+  },
+
+  "verification": {
+    "_help": "BR-06. Combine email+mobile verification (Master AG).",
+    "both": "BOTH VERIFIED",
+    "email_only": "EMAIL VERIFIED",
+    "mobile_only": "MOBILE VERIFIED",
+    "neither": "NOT VERIFIED",
+    "verified_value": "VERIFIED",
+    "not_verified_value": "NOT VERIFIED",
+    "flag_unknown": true
+  },
+
+  "form_status": {
+    "_help": "BR-07. Final form-initiation status (Master AH).",
+    "combined_value_separators": [",", "\n", ";"],
+    "combined_value_match": "exact",
+    "_combined_value_help": "The lead 'Form Initiated' field can hold several values joined by a comma plus newline, e.g. 'UID - APPLICATION - 2026 - 27,\\nUID - APPLICATION - 2027 - 28'. The reference compares the whole field to each application_form_value with '=', so a combined value matches NOTHING and AH comes out blank - that is what 'exact' reproduces. Set 'any_token' to split on combined_value_separators and treat the row as initiated when ANY token is an application_form_value. Either way the row raises W010.",
+    "warn_on_combined_value": true,
+    "reference_exact": {
+      "_logic": "Derive from the ORIGINAL Form Initiated field (R) + disposition (AE). R='NA' -> FORM NOT INITIATED; R in application_form_values and AE=APPLICATION FORM FILLED -> FORM INITIATED & PAID; R in application_form_values and AE!=APPLICATION FORM FILLED -> ONLY FORM INITIATED; else blank.",
+      "source": "original_form_initiated+disposition",
+      "na_marker": "NA",
+      "application_form_values": ["UID - APPLICATION - 2026 - 27", "UID - APPLICATION - 2027 - 28"],
+      "not_initiated": "FORM NOT INITIATED",
+      "paid": "FORM INITIATED & PAID",
+      "only_initiated": "ONLY FORM INITIATED",
+      "default": ""
+    },
+    "clean": {
+      "_logic": "Derive from Application ID + Payment Status. No ID -> FORM NOT INITIATED; ID + PAYMENT APPROVED -> FORM INITIATED & PAID; ID + PAYMENT PENDING -> ONLY FORM INITIATED; else flag.",
+      "source": "application_id+payment_status",
+      "approved_value": "PAYMENT APPROVED",
+      "pending_value": "PAYMENT PENDING",
+      "not_initiated": "FORM NOT INITIATED",
+      "paid": "FORM INITIATED & PAID",
+      "only_initiated": "ONLY FORM INITIATED",
+      "flag_unknown_payment": true,
+      "warn_approved_without_id": true
+    }
+  },
+
+  "lead_owner": {
+    "_help": "BR-08. Owner name (Master AI).",
+    "reference_exact": { "_logic": "Reference copies Lead Owner (V) verbatim; no email stripping.", "remove_email": false },
+    "clean":           { "_logic": "Strip email address and empty brackets/separators; preserve name casing.", "remove_email": true, "preserve_capitalization": true, "warn_if_only_email": true }
+  },
+
+  "program": {
+    "_help": "BR-09. Final program (Master AJ): Select Program unless it is empty, in which case the original lead Program.",
+    "priority": ["select_program", "original_program"],
+    "reference_exact": { "_logic": "Excel IF(E=\"\",D,E): an unmatched #N/A in Select Program propagates as #N/A, and a matched-but-blank Select Program arrives as the numeric 0 (see excel_compat) which is NOT equal to the empty string, so AJ becomes 0.", "empty_test": "excel" },
+    "clean":           { "_logic": "Treat unmatched/missing Select Program as empty and fall back to Original Program.", "empty_test": "available" }
+  },
+
+  "campus": {
+    "_help": "BR-10. Final campus (Master AC) = copy of matched application Campus (S). Transformation unconfirmed; copy only.",
+    "method": "copy_application_campus"
+  },
+
+  "crm_upload": {
+    "counsellor_status_mapping": null,
+    "strict_column_order": true,
+    "values_only": true
+  },
+
+  "output": {
+    "_help": "BR-11 format preservation and output integrity.",
+    "preserve_number_formats": true,
+    "text_preserving_fields": ["mobile_number", "application_id"],
+    "text_format": "@",
+    "apply_text_format": "only_if_numeric_looking",
+    "_apply_text_format_help": "always | only_if_numeric_looking | never. 'only_if_numeric_looking' applies the text format ONLY to string values Excel would otherwise coerce to a number (a leading zero, or all digits), which protects leading zeros without changing the format of values that are already unambiguous text.",
+    "verify_after_write": true,
+    "write_warnings_report": true,
+    "warnings_report_name": "processing_warnings.json",
+    "max_retained_warnings": 5000
+  },
+
+  "performance": {
+    "_help": "Streaming knobs. Input workbooks are opened read-only exactly once per run and outputs are written write-only in a single pass over the rows.",
+    "stream_rows": true,
+    "batch_size": 2000,
+    "capture_number_formats": true
+  }
+}

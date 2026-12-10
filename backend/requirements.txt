@@ -1,0 +1,8 @@
+openpyxl==3.1.5
+pydantic==2.*
+fastapi==0.*
+uvicorn[standard]==0.*
+python-multipart==0.*
+pytest==8.*
+# starlette's TestClient needs an httpx; this build requires the httpx2 line
+httpx2==2.*

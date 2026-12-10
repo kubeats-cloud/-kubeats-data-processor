@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "worksheet_name": "Format",
+  "description": "Exact 14-column KU Beats CRM upload structure, verified against the reference workbook 'Format' sheet. Headers are byte-exact, including the misspelling 'Registation date' and the lowercase 'verification status' / 'Form initiated'. Column 11 'Counsellor status' is intentionally blank in the reference (no formula); keep it blank unless the CRM owner approves mapping it to the Master disposition (AE). Values only: no formulas, no external references, no extra sheets, no extra columns.",
+  "columns": [
+    { "pos": 1,  "header": "Registation date",  "source_field": "final_registration_date" },
+    { "pos": 2,  "header": "Registered Name",    "source_field": "registered_name" },
+    { "pos": 3,  "header": "Mobile Number",      "source_field": "mobile_number" },
+    { "pos": 4,  "header": "Email ID",           "source_field": "email_id" },
+    { "pos": 5,  "header": "Program",            "source_field": "program_final" },
+    { "pos": 6,  "header": "verification status","source_field": "verification_final" },
+    { "pos": 7,  "header": "Form initiated",     "source_field": "form_initiated_final" },
+    { "pos": 8,  "header": "Application ID",     "source_field": "application_id" },
+    { "pos": 9,  "header": "City",               "source_field": "city" },
+    { "pos": 10, "header": "State",              "source_field": "state" },
+    { "pos": 11, "header": "Counsellor status",  "source_field": null },
+    { "pos": 12, "header": "Counsellor name",    "source_field": "lead_owner_final" },
+    { "pos": 13, "header": "Application status", "source_field": "payment_approved" },
+    { "pos": 14, "header": "Source",             "source_field": "source_final" }
+  ]
+}

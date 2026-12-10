@@ -1,0 +1,53 @@
+{
+  "version": "1.0.0",
+  "description": "Canonical input field IDs and the header aliases that map to them. Header text is used for identification only and never modifies original data. Matching is case-insensitive and whitespace-trimmed on the header text.",
+  "leads": {
+    "sheet_name_aliases": ["Lead Data", "Leads Data", "Lead data dump", "Leads"],
+    "fields": [
+      { "id": "registered_name",            "aliases": ["Registered Name"] },
+      { "id": "registered_mobile",          "aliases": ["Registered Mobile", "Mobile Number", "Mobile"] },
+      { "id": "registered_email",           "aliases": ["Registered Email", "Email", "Email ID"] },
+      { "id": "program",                    "aliases": ["Program"] },
+      { "id": "city",                       "aliases": ["City"] },
+      { "id": "state",                      "aliases": ["State"] },
+      { "id": "l1_user_called_by",          "aliases": ["L1 User Called by"] },
+      { "id": "l1_user_called_at",          "aliases": ["L1 User Called at", " L1 User Called at"] },
+      { "id": "l1_calling_stage",           "aliases": ["L1 Calling Stage"] },
+      { "id": "l1_calling_sub_stage",       "aliases": ["L1 Calling Sub Stage"] },
+      { "id": "l3_user_called_by",          "aliases": ["L3 User Called by"] },
+      { "id": "l3_user_called_at",          "aliases": ["L3 User Called at", " L3 User Called at"] },
+      { "id": "l3_calling_stage",           "aliases": ["L3 Calling Stage"] },
+      { "id": "l3_calling_sub_stage",       "aliases": ["L3 Calling Sub Stage"] },
+      { "id": "form_initiated",             "aliases": ["Form Initiated"] },
+      { "id": "email_verification_status",  "aliases": ["Email Verification Status"] },
+      { "id": "mobile_verification_status", "aliases": ["Mobile Verification Status"] },
+      { "id": "lead_owner",                 "aliases": ["Lead Owner"] },
+      { "id": "user_registration_date",     "aliases": ["User Registration Date"] },
+      { "id": "primary_registration_campaign", "aliases": ["Primary Registration Campaign"] }
+    ],
+    "optional_split_fields": {
+      "comment": "If the lead sheet already carries pre-split campaign columns, map them here to skip BR-02 splitting.",
+      "source":   ["Sou", "Source"],
+      "medium":   ["Med", "Medium"],
+      "campaign": ["Camp", "Campaign"]
+    },
+    "required": ["registered_email"]
+  },
+  "applications": {
+    "sheet_name_aliases": ["Application data", "Application Data", "Application Data Dump", "Applications"],
+    "fields": [
+      { "id": "app_registered_email",   "aliases": ["Registered Email", "Email", "Email ID"] },
+      { "id": "form_name",              "aliases": ["Form Name"] },
+      { "id": "app_registered_name",    "aliases": ["Registered Name", "Register Name"] },
+      { "id": "application_no",         "aliases": ["Application No", "Application Number", "Application ID"] },
+      { "id": "select_program",         "aliases": ["Select Program"] },
+      { "id": "app_lead_stage",         "aliases": ["Lead Stage"] },
+      { "id": "campus",                 "aliases": ["Campus"] },
+      { "id": "payment_status",         "aliases": ["Payment Status"] },
+      { "id": "priority_claim_source",  "aliases": ["Priority Claim Source", "Priority Claim"] },
+      { "id": "user_id",                "aliases": ["User Id", "User ID"] }
+    ],
+    "match_key": "app_registered_email",
+    "required": ["app_registered_email"]
+  }
+}
